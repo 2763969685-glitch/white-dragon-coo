@@ -1,0 +1,1223 @@
+{
+  "manifest": 2,
+  "api": 2,
+  "id": "white-dragon-coo",
+  "name": {
+    "zh": "GPT · 白龙娘",
+    "en": "GPT · White Dragon"
+  },
+  "version": "3.0.0",
+  "about": {
+    "zh": "会在桌面四处走动的白龙娘。点头顶会害羞，点翅膀会轻跳，点身体会比心。可自由漫步、沿边散步、追逐星光，也可以指定她走到桌面的某个位置。",
+    "en": "A little white dragon who explores the desktop, walks along its edges, chases stars and visits specific points."
+  },
+  "author": "CrossPet · ZipZipPipe · Codex",
+  "license": "CC BY-NC-SA 4.0",
+  "credits": [
+    {
+      "role": "原设定",
+      "name": "ZipZipPipe",
+      "url": "https://www.bilibili.com/opus/1238613841710940181"
+    },
+    {
+      "role": "角色立绘",
+      "name": "CrossPet · lokicorvus",
+      "url": "https://github.com/lokicorvus/crosspet/tree/main/characters/gpt"
+    },
+    {
+      "role": "Coopanion 动画适配",
+      "name": "Codex"
+    }
+  ],
+  "entry": "figure.js",
+  "export": "createDragon",
+  "thumb": "idle.webp",
+  "can": {
+    "walk": true
+  },
+  "effects": {
+    "reach": 0.42
+  },
+  "voice": {
+    "pitch": 1.05
+  },
+  "bubble": {
+    "light": {
+      "fill": "#f6f4ff",
+      "line": "#a89ed5",
+      "text": "#30284a"
+    },
+    "dark": {
+      "fill": "#24243d",
+      "line": "#958aca",
+      "text": "#f1eeff"
+    }
+  },
+  "parts": [
+    {
+      "id": "head",
+      "name": {
+        "zh": "头顶",
+        "en": "head"
+      }
+    },
+    {
+      "id": "wing",
+      "name": {
+        "zh": "翅膀",
+        "en": "wing"
+      }
+    },
+    {
+      "id": "body",
+      "name": {
+        "zh": "身子",
+        "en": "body"
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "northwest",
+      "name": {
+        "zh": "左上角",
+        "en": "Upper left"
+      },
+      "about": {
+        "zh": "走到桌面左上角",
+        "en": "Go to Upper left"
+      },
+      "params": []
+    },
+    {
+      "id": "northeast",
+      "name": {
+        "zh": "右上角",
+        "en": "Upper right"
+      },
+      "about": {
+        "zh": "走到桌面右上角",
+        "en": "Go to Upper right"
+      },
+      "params": []
+    },
+    {
+      "id": "southwest",
+      "name": {
+        "zh": "左下角",
+        "en": "Lower left"
+      },
+      "about": {
+        "zh": "走到桌面左下角",
+        "en": "Go to Lower left"
+      },
+      "params": []
+    },
+    {
+      "id": "southeast",
+      "name": {
+        "zh": "右下角",
+        "en": "Lower right"
+      },
+      "about": {
+        "zh": "走到桌面右下角",
+        "en": "Go to Lower right"
+      },
+      "params": []
+    },
+    {
+      "id": "north",
+      "name": {
+        "zh": "上方",
+        "en": "Top"
+      },
+      "about": {
+        "zh": "走到桌面上方",
+        "en": "Go to Top"
+      },
+      "params": []
+    },
+    {
+      "id": "south",
+      "name": {
+        "zh": "下方",
+        "en": "Bottom"
+      },
+      "about": {
+        "zh": "走到桌面下方",
+        "en": "Go to Bottom"
+      },
+      "params": []
+    },
+    {
+      "id": "middle",
+      "name": {
+        "zh": "正中央",
+        "en": "Middle"
+      },
+      "about": {
+        "zh": "走到桌面正中央",
+        "en": "Go to Middle"
+      },
+      "params": []
+    },
+    {
+      "id": "spot",
+      "name": {
+        "zh": "指定位置",
+        "en": "Position"
+      },
+      "about": {
+        "zh": "按百分比指定屏幕内位置，从左上到右下。",
+        "en": "Move to a position in the available desktop area by percentage."
+      },
+      "params": [
+        {
+          "id": "x",
+          "min": 0,
+          "max": 100,
+          "about": {
+            "zh": "从左到右的百分比",
+            "en": "Percent from the left"
+          }
+        },
+        {
+          "id": "y",
+          "min": 0,
+          "max": 100,
+          "about": {
+            "zh": "从上到下的百分比",
+            "en": "Percent from the top"
+          }
+        }
+      ]
+    }
+  ],
+  "axes": [
+    {
+      "id": "style",
+      "name": {
+        "zh": "动作偏好",
+        "en": "Motion"
+      },
+      "options": [
+        {
+          "id": "roam",
+          "name": {
+            "zh": "自由漫步",
+            "en": "Explore"
+          },
+          "accent": "#a398df"
+        },
+        {
+          "id": "rim",
+          "name": {
+            "zh": "沿边散步",
+            "en": "Walk the edges"
+          },
+          "accent": "#a398df"
+        },
+        {
+          "id": "comet",
+          "name": {
+            "zh": "追逐星光",
+            "en": "Chase a star"
+          },
+          "accent": "#a398df"
+        },
+        {
+          "id": "flow",
+          "name": {
+            "zh": "自动连播",
+            "en": "Routines"
+          },
+          "accent": "#a398df"
+        },
+        {
+          "id": "quiet",
+          "name": {
+            "zh": "安静陪伴",
+            "en": "On request"
+          },
+          "accent": "#a398df"
+        },
+        {
+          "id": "classic",
+          "name": {
+            "zh": "经典立绘",
+            "en": "Classic poses"
+          },
+          "accent": "#a398df"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "roam",
+      "name": {
+        "zh": "自由漫步",
+        "en": "Explore"
+      },
+      "pick": {
+        "style": "roam"
+      },
+      "accent": "#a398df"
+    },
+    {
+      "id": "rim",
+      "name": {
+        "zh": "沿边散步",
+        "en": "Walk the edges"
+      },
+      "pick": {
+        "style": "rim"
+      },
+      "accent": "#a398df"
+    },
+    {
+      "id": "comet",
+      "name": {
+        "zh": "追逐星光",
+        "en": "Chase a star"
+      },
+      "pick": {
+        "style": "comet"
+      },
+      "accent": "#a398df"
+    },
+    {
+      "id": "flow",
+      "name": {
+        "zh": "自动连播",
+        "en": "Routines"
+      },
+      "pick": {
+        "style": "flow"
+      },
+      "accent": "#a398df"
+    },
+    {
+      "id": "quiet",
+      "name": {
+        "zh": "安静陪伴",
+        "en": "On request"
+      },
+      "pick": {
+        "style": "quiet"
+      },
+      "accent": "#a398df"
+    },
+    {
+      "id": "classic",
+      "name": {
+        "zh": "经典立绘",
+        "en": "Classic poses"
+      },
+      "pick": {
+        "style": "classic"
+      },
+      "accent": "#a398df"
+    }
+  ],
+  "vocab": [
+    {
+      "id": "neutral",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "平静"
+        ]
+      },
+      "about": {
+        "zh": "平静",
+        "en": "Relax"
+      },
+      "seconds": 0.1
+    },
+    {
+      "id": "happy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "开心"
+        ]
+      },
+      "about": {
+        "zh": "开心",
+        "en": "Smile with closed eyes"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "wink",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "眨眼"
+        ]
+      },
+      "about": {
+        "zh": "眨眼",
+        "en": "Wink"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "love",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "喜欢"
+        ]
+      },
+      "about": {
+        "zh": "喜欢",
+        "en": "Smile warmly"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "shy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "害羞"
+        ]
+      },
+      "about": {
+        "zh": "害羞",
+        "en": "Look down and blush"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "surprised",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "惊讶"
+        ]
+      },
+      "about": {
+        "zh": "惊讶",
+        "en": "Look surprised"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "angry",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "生气"
+        ]
+      },
+      "about": {
+        "zh": "生气",
+        "en": "Frown"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "sad",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "难过"
+        ]
+      },
+      "about": {
+        "zh": "难过",
+        "en": "Lower her head"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "sleepy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "犯困"
+        ]
+      },
+      "about": {
+        "zh": "犯困",
+        "en": "Stifle a yawn"
+      },
+      "seconds": 4.4
+    },
+    {
+      "id": "thinking",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "思考"
+        ]
+      },
+      "about": {
+        "zh": "思考",
+        "en": "Think"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "smug",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "得意"
+        ]
+      },
+      "about": {
+        "zh": "得意",
+        "en": "Unfurl her wings"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "pout",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "嘟嘴"
+        ]
+      },
+      "about": {
+        "zh": "嘟嘴",
+        "en": "Pout"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "worried",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "担心"
+        ]
+      },
+      "about": {
+        "zh": "担心",
+        "en": "Look worried"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "determined",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "认真"
+        ]
+      },
+      "about": {
+        "zh": "认真",
+        "en": "Focus intently"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "flustered",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "慌张"
+        ]
+      },
+      "about": {
+        "zh": "慌张",
+        "en": "Flustered"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "scared",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "害怕"
+        ]
+      },
+      "about": {
+        "zh": "害怕",
+        "en": "Scared"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "excited",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "期待"
+        ]
+      },
+      "about": {
+        "zh": "期待",
+        "en": "Raise her hands excitedly"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "cry",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "大哭"
+        ]
+      },
+      "about": {
+        "zh": "大哭",
+        "en": "Cry"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "confused",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "疑惑"
+        ]
+      },
+      "about": {
+        "zh": "疑惑",
+        "en": "Ask curiously"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "stand",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "站起"
+        ]
+      },
+      "about": {
+        "zh": "站起",
+        "en": "Stand up"
+      },
+      "seconds": 1.8
+    },
+    {
+      "id": "jump",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跳跃"
+        ]
+      },
+      "about": {
+        "zh": "跳跃",
+        "en": "Jump"
+      },
+      "seconds": 0.9
+    },
+    {
+      "id": "hop",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "轻跳"
+        ]
+      },
+      "about": {
+        "zh": "轻跳",
+        "en": "Hop"
+      },
+      "seconds": 0.7
+    },
+    {
+      "id": "look",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "张望"
+        ]
+      },
+      "about": {
+        "zh": "张望",
+        "en": "Look around"
+      },
+      "seconds": 1.6
+    },
+    {
+      "id": "turn",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "转身"
+        ]
+      },
+      "about": {
+        "zh": "转身",
+        "en": "Turn around"
+      },
+      "seconds": 0.35
+    },
+    {
+      "id": "nod",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "点头"
+        ]
+      },
+      "about": {
+        "zh": "点头",
+        "en": "Nod"
+      },
+      "seconds": 0.7
+    },
+    {
+      "id": "shake",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "摇头"
+        ]
+      },
+      "about": {
+        "zh": "摇头",
+        "en": "Shake head"
+      },
+      "seconds": 0.7
+    },
+    {
+      "id": "spin",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "转圈"
+        ]
+      },
+      "about": {
+        "zh": "转圈",
+        "en": "Spin"
+      },
+      "seconds": 0.6
+    },
+    {
+      "id": "sit",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "坐下"
+        ]
+      },
+      "about": {
+        "zh": "坐下",
+        "en": "Sit"
+      },
+      "seconds": 0.6,
+      "lasting": true
+    },
+    {
+      "id": "sleep",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "睡觉"
+        ]
+      },
+      "about": {
+        "zh": "睡觉",
+        "en": "Nap"
+      },
+      "seconds": 1.3,
+      "lasting": true
+    },
+    {
+      "id": "dizzy",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "晕乎"
+        ]
+      },
+      "about": {
+        "zh": "晕乎",
+        "en": "Dizzy"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "walk",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "走路"
+        ]
+      },
+      "about": {
+        "zh": "走路",
+        "en": "Walk"
+      },
+      "seconds": 3
+    },
+    {
+      "id": "run",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跑步"
+        ]
+      },
+      "about": {
+        "zh": "跑步",
+        "en": "Run"
+      },
+      "seconds": 2
+    },
+    {
+      "id": "wave",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "挥手"
+        ]
+      },
+      "about": {
+        "zh": "挥手",
+        "en": "Wave"
+      },
+      "seconds": 1.6
+    },
+    {
+      "id": "bow",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "鞠躬"
+        ]
+      },
+      "about": {
+        "zh": "鞠躬",
+        "en": "Bow"
+      },
+      "seconds": 1.6
+    },
+    {
+      "id": "shiver",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "发抖"
+        ]
+      },
+      "about": {
+        "zh": "发抖",
+        "en": "Shiver"
+      },
+      "seconds": 1.8
+    },
+    {
+      "id": "flap",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "扇翅"
+        ]
+      },
+      "about": {
+        "zh": "扇翅",
+        "en": "Flap her little wings"
+      },
+      "seconds": 1.4
+    },
+    {
+      "id": "dance",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跳舞"
+        ]
+      },
+      "about": {
+        "zh": "跳舞",
+        "en": "Dance"
+      },
+      "seconds": 3.2
+    },
+    {
+      "id": "pat",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "摸头"
+        ]
+      },
+      "about": {
+        "zh": "被摸摸头，低下头害羞地眨眼",
+        "en": "Blush after a gentle head pat"
+      },
+      "seconds": 3.3
+    },
+    {
+      "id": "tea",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "喝茶"
+        ]
+      },
+      "about": {
+        "zh": "捧起杯子，闭眼喝一口热茶",
+        "en": "Take a warm tea break"
+      },
+      "seconds": 5.6
+    },
+    {
+      "id": "read",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "看书"
+        ]
+      },
+      "about": {
+        "zh": "捧着摊开的书，认真读一会儿",
+        "en": "Read a book"
+      },
+      "seconds": 5.5
+    },
+    {
+      "id": "paint",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "画画"
+        ]
+      },
+      "about": {
+        "zh": "拿起画板和画笔，画一颗心",
+        "en": "Paint a heart"
+      },
+      "seconds": 4.9
+    },
+    {
+      "id": "search",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "查找"
+        ]
+      },
+      "about": {
+        "zh": "举起放大镜，凑近寻找线索",
+        "en": "Peer through a magnifying glass"
+      },
+      "seconds": 4.3
+    },
+    {
+      "id": "build",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "敲代码"
+        ]
+      },
+      "about": {
+        "zh": "在小平板上写代码，身边弹出 T3 小终端，完成时亮起对勾",
+        "en": "Type in a little T3 terminal"
+      },
+      "seconds": 5.2
+    },
+    {
+      "id": "stretch",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "伸懒腰"
+        ]
+      },
+      "about": {
+        "zh": "双手举高伸个懒腰",
+        "en": "Stretch"
+      },
+      "seconds": 3.3
+    },
+    {
+      "id": "hum",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "哼歌"
+        ]
+      },
+      "about": {
+        "zh": "闭眼微笑，随着节拍轻轻摇摆",
+        "en": "Hum a tune"
+      },
+      "seconds": 4.2
+    },
+    {
+      "id": "greet",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "早安"
+        ]
+      },
+      "about": {
+        "zh": "笑着道早安",
+        "en": "Morning greeting"
+      },
+      "seconds": 3.6
+    },
+    {
+      "id": "heart",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "比心"
+        ]
+      },
+      "about": {
+        "zh": "双手合拢，送出一颗粉色爱心",
+        "en": "Make a heart"
+      },
+      "seconds": 3.9
+    },
+    {
+      "id": "starlight",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "星光"
+        ]
+      },
+      "about": {
+        "zh": "双手托起星星，看它飞向头顶",
+        "en": "Conjure a star"
+      },
+      "seconds": 5.1
+    },
+    {
+      "id": "soar",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "飞一圈"
+        ]
+      },
+      "about": {
+        "zh": "蓄力展翅，小幅飞行后落地",
+        "en": "Flutter and land"
+      },
+      "seconds": 4.6
+    },
+    {
+      "id": "peek",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "捉迷藏"
+        ]
+      },
+      "about": {
+        "zh": "用双手遮住眼睛，再探头偷看",
+        "en": "Peekaboo"
+      },
+      "seconds": 3.8
+    },
+    {
+      "id": "doze",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "打盹"
+        ]
+      },
+      "about": {
+        "zh": "眼皮渐沉，点两下头后惊醒",
+        "en": "Nod off"
+      },
+      "seconds": 5.2
+    },
+    {
+      "id": "cheer",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "庆祝"
+        ]
+      },
+      "about": {
+        "zh": "握拳欢呼两次，撒出星屑",
+        "en": "Celebrate"
+      },
+      "seconds": 3.4
+    },
+    {
+      "id": "rub",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "揉眼睛"
+        ]
+      },
+      "about": {
+        "zh": "轻揉眼角再睁开眼睛",
+        "en": "Rub sleepy eyes"
+      },
+      "seconds": 3.4
+    },
+    {
+      "id": "snooze",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "小憩"
+        ]
+      },
+      "about": {
+        "zh": "歪着头合手小憩，再慢慢醒来",
+        "en": "Rest for a moment"
+      },
+      "seconds": 5.6
+    },
+    {
+      "id": "groove",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "摇摆舞"
+        ]
+      },
+      "about": {
+        "zh": "交替抬手迈步，跟着音符左右摆动",
+        "en": "Dance to a beat"
+      },
+      "seconds": 4.6
+    },
+    {
+      "id": "catch",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "接星星"
+        ]
+      },
+      "about": {
+        "zh": "看星星落下，伸手接住它再捧到胸前",
+        "en": "Catch a star"
+      },
+      "seconds": 4.6
+    },
+    {
+      "id": "morning",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "起床啦"
+        ]
+      },
+      "about": {
+        "zh": "揉眼、伸懒腰，再挥手说早安",
+        "en": "Good morning routine"
+      },
+      "seconds": 9.38
+    },
+    {
+      "id": "study",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "专注工作"
+        ]
+      },
+      "about": {
+        "zh": "查找线索、翻书、敲代码，完成后庆祝",
+        "en": "Study session"
+      },
+      "seconds": 17.02
+    },
+    {
+      "id": "atelier",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "画一颗心"
+        ]
+      },
+      "about": {
+        "zh": "从指缝偷看，画一颗心，再双手送出",
+        "en": "Paint and share"
+      },
+      "seconds": 11.68
+    },
+    {
+      "id": "teatime",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "午后时光"
+        ]
+      },
+      "about": {
+        "zh": "喝茶，轻哼一段旋律，然后打个盹",
+        "en": "Tea break"
+      },
+      "seconds": 14.08
+    },
+    {
+      "id": "dream",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "晚安曲"
+        ]
+      },
+      "about": {
+        "zh": "揉眼睛，打盹，再合手睡一会儿",
+        "en": "Bedtime routine"
+      },
+      "seconds": 13.28
+    },
+    {
+      "id": "sky",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "星空旅行"
+        ]
+      },
+      "about": {
+        "zh": "放飞星光，展翅飞行，接住星星后鞠个躬",
+        "en": "Star flight"
+      },
+      "seconds": 14.52
+    },
+    {
+      "id": "concert",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "小小舞台"
+        ]
+      },
+      "about": {
+        "zh": "招手、跳舞、比心，最后鞠躬谢幕",
+        "en": "Tiny concert"
+      },
+      "seconds": 12.32
+    },
+    {
+      "id": "parade",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "连续演出"
+        ]
+      },
+      "about": {
+        "zh": "连续演示不同动作，自然衔接，最后鞠躬",
+        "en": "Continuous performance"
+      },
+      "seconds": 50.68
+    }
+  ]
+}

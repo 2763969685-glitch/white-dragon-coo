@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+# The full videos are included in the offline archive and GitHub release.
+demo/*.mp4

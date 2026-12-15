@@ -1,0 +1,18 @@
+{
+  "name": "white-dragon-coo",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GPT 白龙娘 · 支持桌面漫游与连续互动的 Coopanion 形象包",
+  "license": "CC-BY-NC-SA-4.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "pack": "node scripts/pack.mjs",
+    "test": "node scripts/pack.mjs --verify",
+    "test:coo": "node scripts/test-coo.mjs"
+  },
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "jsdom": "26.1.0"
+  }
+}

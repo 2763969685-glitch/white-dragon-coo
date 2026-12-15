@@ -6,10 +6,10 @@
     "zh": "GPT · 白龙娘",
     "en": "GPT · White Dragon"
   },
-  "version": "3.1.0",
+  "version": "3.2.0",
   "about": {
-    "zh": "白龙娘会侧身走跑，向上和斜上移动时收起双脚、振翅飞行。点头顶会害羞，点翅膀会扑腾，点身体会比心。支持自由漫步、沿边散步和追逐星光。",
-    "en": "A white dragon who runs in profile and beats her wings to climb. She explores the desktop, follows its edges and chases stars."
+    "zh": "白龙娘会侧身走跑、以 45° 斜侧身转向，往高处移动时收起双脚、振翅飞行。点头顶会害羞，点翅膀会扑腾，点身体会比心。支持自由漫步、沿边散步和追逐星光。",
+    "en": "A white dragon who runs in profile, turns through a three-quarter view and beats her wings to climb. She explores the desktop, follows its edges and chases stars."
   },
   "author": "CrossPet · ZipZipPipe · Codex",
   "license": "CC BY-NC-SA 4.0",

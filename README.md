@@ -2,17 +2,19 @@
 
 一只会在桌面上散步的 [Coopanion](https://github.com/Pal-AI-Lab/Coopanion) 白龙娘。她会侧身跑向目的地，遇到高处就收脚振翅，落地再回头看你。点点翅膀，她还会扑腾两下。
 
-**[下载桌宠安装包 · 3.10 MiB](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.1.0/WhiteDragon-Coo.zip)**　[完整离线版](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.1.0/WhiteDragon-3.1.0.zip)　[查看发布记录](https://github.com/2763969685-glitch/white-dragon-coo/releases)
+**[下载桌宠安装包 · 3.43 MiB](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Coo.zip)**　[完整离线版](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-3.2.0.zip)　[查看发布记录](https://github.com/2763969685-glitch/white-dragon-coo/releases)
 
-![白龙娘向右跑动、振翅上升、转身跑向左侧，再斜飞向上](demo/walk.webp)
+![白龙娘以 45° 斜侧身向右上方飞，斜跑落地，再向左转身飞行](demo/walk.webp)
 
-[漫游演示 · 28 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.1.0/WhiteDragon-Walk.mp4)　[连续演出 · 51 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.1.0/WhiteDragon-Show.mp4)
+[漫游演示 · 28 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Walk.mp4)　[连续演出 · 51 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Show.mp4)
 
-## 3.1 的新动作
+## 3.2 的新动作
+
+- 增加左右 45° 斜侧身，斜着跑和飞时都能看到两只眼睛。转身时会先经过斜侧面，再转到正面或纯侧面。
 
 - 横向走跑时转向目的地，两脚交替落地，手臂反向摆动，尾巴跟随步伐轻摆。
-- 向高处移动时收起双脚。正上方展开双翼，斜向上会朝着目的地振翅。飞行期间暂停脚步声与跑步扬尘。
-- 想先看看动作，可以打开离线演示里的「侧身跑」或「展翅飞」。
+- 向高处移动时收起双脚。正上方展开双翼，斜向上会以近大远小的双翼振翅。飞行期间暂停脚步声与跑步扬尘。
+- 想先看看动作，可以打开离线演示里的「45° 斜行」「侧身跑」或「展翅飞」。
 
 ## 在 Coo 里启用
 
@@ -22,7 +24,7 @@
 
 按住她就能拖到别处。想让她暂时留在原地，把「走动」设为「不乱动」。喜欢安静一点，可以选择「多待着」。
 
-已安装 3.0 的用户可以在导入时选择替换，随后切换到其他形象再切回白龙娘，让 Coo 载入新版。
+已安装旧版的用户可以在导入时选择替换，随后切换到其他形象再切回白龙娘，让 Coo 载入新版。
 
 使用 Coopanion 形象包 API 2，在 Windows 版 Coopanion 0.2.28 上测试。需要单独安装 Coopanion。
 
@@ -50,7 +52,7 @@
 
 ## 源码和测试
 
-[white-dragon-coo](white-dragon-coo) 包含形象清单、动作程序和 31 张透明立绘。[dist](dist) 中是可直接导入的成品包。开发和测试使用 Node.js 22 或更高版本，在项目根目录运行以下命令。
+[white-dragon-coo](white-dragon-coo) 包含形象清单、动作程序和 32 张透明立绘。[dist](dist) 中是可直接导入的成品包。开发和测试使用 Node.js 22 或更高版本，在项目根目录运行以下命令。
 
 ```sh
 npm ci
@@ -60,7 +62,7 @@ npm run pack
 
 `npm test` 检查入口、动作、移动目标和安装包内每个文件。`npm run pack` 会重新生成 `dist/WhiteDragon-Coo.zip`。
 
-若有解包形式的 Coopanion，可把下方路径换成实际的 `resources/app` 目录，运行连续动作、漫游边界、交互、侧身转向、振翅飞行和压力测试。
+若有解包形式的 Coopanion，可把下方路径换成实际的 `resources/app` 目录，运行连续动作、漫游边界、交互、侧身转向、振翅飞行、四向斜行和压力测试。
 
 ```sh
 npm run test:coo -- "路径/Coopanion/resources/app"
@@ -68,6 +70,6 @@ npm run test:coo -- "路径/Coopanion/resources/app"
 
 ## 署名与许可
 
-原设定来自 [ZipZipPipe](https://www.bilibili.com/opus/1238613841710940181)，立绘来自 [CrossPet · lokicorvus 与贡献者](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)。Codex 参考原立绘改绘侧面、补绘部件与道具，编写动作程序和交互演示。
+原设定来自 [ZipZipPipe](https://www.bilibili.com/opus/1238613841710940181)，立绘来自 [CrossPet · lokicorvus 与贡献者](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)。Codex 参考原立绘改绘侧面和 45° 斜侧面、补绘部件与道具，编写动作程序和交互演示。
 
 非官方同人项目，采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)，仅限非商业使用。分享改编作品时请保留署名、许可链接和修改说明，按相同许可分享。详见[许可说明](LICENSE.md)和[随包署名](white-dragon-coo/CREDITS.md)。

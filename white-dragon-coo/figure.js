@@ -493,32 +493,48 @@ function sideStep(i,phase,reach,lift,air,impact,move,shape){
 }
 // The power stroke of each beat precedes the lift of the body. Flight never advances the leg cycle.
 function locomotion(){
-  let air=0,beat=0,side=0,phase=0,power=0,running=0,climbing=0;
+  let air=0,beat=0,yaw=0,heading=0,phase=0,power=0,running=0,climbing=0;
   return (m,dt,s,{set,op,move,shape})=>{
     const a=m.travel,ascending=!!a?.climb;
     const approach=(v,target,seconds)=>v+clamp(target-v,-dt/seconds,dt/seconds);
-    const wantSide=!!a&&Math.abs(a.dx)>.31;
-    side=approach(side,wantSide?1:0,.155);
+    // Five headings, in 45 degree increments. Hysteresis keeps a shallow diagonal
+    // from flickering between cels at a sector boundary or on the last subpixel.
+    if(!a)heading=0;
+    else if(Math.hypot(a.dx,a.dy)>.01){
+      const angle=Math.atan2(Math.abs(a.dx),Math.abs(a.dy))*180/PI;
+      const last=Math.abs(heading);
+      const turn=angle<(last===0?25:20)?0:angle>(last===2?65:70)?2:1;
+      heading=turn*Math.sign(a.dx);
+    }
+    yaw=approach(yaw,heading,.079);
     climbing=approach(climbing,+ascending,.16);
     if(air===0&&a?.fly)beat=.16;
     air=approach(air,a?.fly||0,a?.fly>.25?.145:.19);
-    const k=ease(air),profile=ease(side);
+    const k=ease(air),angle=Math.abs(yaw);
+    const front=1-smooth(angle,.18,.76),profile=smooth(angle,1.24,1.82);
+    const quarter=sat(1-front-profile);
     beat=(beat+dt*2*PI*(1.18+1.12*climbing))%(2*PI);
     const stroke=sin(beat+.18*sin(beat)),sweep=k*(12+29*stroke);
     const rise=k*(3.5*cos(beat-.28)-1.5);
     const face=m.facing??1;
-    set('profile','data-profile',face<0?'left':'right');
+    const direction=yaw<0?'left':'right';
+    set('profile','data-profile',direction);
+    set('quarter','data-quarter',direction);
+    // Keep the outgoing cel facing its original direction until it turns through front.
+    move('turn',face*yaw<0?'translate(569 0) scale(-1 1)':'translate(0 0)');
     set('body','data-flight',k.toFixed(3));
     set('body','data-climb',ascending?'yes':'no');
     // Counter the host's card-thin turn without introducing a second mirror.
     const compensate=1/Math.max(.22,Math.abs(face));
     move('body',tr(128,0)+' scale('+compensate.toFixed(4)+' 1) translate(-113.8 0) scale(.4)');
-    op('front',1-profile);op('profile',profile);
+    op('front',front);op('profile',profile);op('quarter',quarter);
     set('profile','display',profile>0?'inline':'none');
-    set('front','display',profile<1?'inline':'none');
+    set('quarter','display',quarter>0?'inline':'none');
+    set('front','display',front>0?'inline':'none');
     if(a)phase=a.phase;
     power=approach(power,a?.strength||0,.085);
     running=approach(running,+(a?.gait==='run'||a?.gait==='chase'),.125);
+    if(quarter>0)quarterPose(a,phase,power,running,k,climbing,beat,stroke,rise,m.blink,{move,op,shape});
     if(profile>0){
       const stride=sin(phase),spring=1-Math.abs(cos(phase));
       const active=power*(1-k),tilt=(running*2.7+1.15*cos(phase*2))*active-climbing*k*6;
@@ -539,6 +555,79 @@ function locomotion(){
     }
     return {sweep,rise,k,stroke};
   };
+}
+
+// Three-quarter view. Both eyes are visible and the far wing is foreshortened.
+images.push('quarter');
+function quarterSVG(urls,ns){
+  const id=key=>ns+'q-'+key;
+  const crop=key=>'url(#'+id(key)+')';
+  const limb=key=>`<use href="#${id('source')}" clip-path="${crop(key)}"/>`;
+  const layer=key=>`<g data-j="q-${key}">${limb(key)}</g>`;
+  const clip=(key,path)=>`<clipPath id="${id(key)}"><path d="${path}" clip-rule="evenodd"/></clipPath>`;
+  const outer='M-8 -8H1260V594L998 600L949 609L906 644L889 657L892 695L881 721L855 729L847 800L923 845L1023 853L1029 1084L802 1084L787 1031Q763 1033 734 1056L699 1065L712 1110L568 1105L607 1046Q557 1058 505 1045L477 1083L406 1091L277 1071L242 973L142 862L41 797L-8 805Z';
+  const pieces={
+    left:'M191 758Q228 667 428 607Q479 591 488 615L476 631Q488 678 597 696L600 726Q555 722 549 748Q509 735 467 771Q409 713 357 796Q340 728 281 725Q234 717 198 765Z',
+    right:'M889 660Q943 654 948 618Q957 593 1018 620Q1116 652 1155 758L1113 733Q1044 702 1040 774Q1012 741 994 739C997 687 948 664 917 698L888 717L856 725Q902 701 889 660Z',
+    tail:'M16 873L52 823L147 815Q153 873 216 916L253 936L317 950L328 940Q336 955 360 953C298 1001 373 996 383 1024Q322 1056 396 1082L355 1130H157L32 977Z',
+    arm:'M647 680Q712 687 687 745Q665 766 632 786L611 805Q571 901 541 921Q514 935 463 888Q414 914 405 858Q408 824 437 822Q420 783 451 782Q515 774 549 748Q553 724 591 721Q620 729 647 680Z',
+    far:'M836 734Q851 718 881 729L920 696Q963 670 986 704Q1012 750 942 776C961 861 920 921 864 874L861 823L831 785Z',
+    boot:'M748 1161L785 1167Q822 1127 843 1145L878 1141L925 1205L889 1255H749Z'
+  };
+  const keep=['left','right','tail','arm','far'];
+  const leg=i=>`<g stroke-linejoin="round"><path data-j="q-leg${i}" fill="url(#${ns}${i?'locks':'stocking'})" stroke="#514363" stroke-width="4"/><g data-j="q-sole${i}">${limb('boot')}</g></g>`;
+  return `<defs>
+    <image id="${id('source')}" width="1254" height="1254" href="${xml(urls.quarter||urls.idle)}"/>
+    ${clip('whole',outer)}${Object.entries(pieces).map(([name,d])=>clip(name,d)).join('')}
+    ${keep.map(key=>clip('without-'+key,'M-10 -10H1270V1270H-10Z '+pieces[key])).join('')}
+  </defs>
+  <g data-j="quarter" data-quarter="right" opacity="0" display="none">
+    <g transform="translate(-21 19) scale(.5)">
+      ${layer('tail')}<g data-j="q-right">
+        <path d="M875 697Q931 644 972 649Q1006 671 1022 750Q968 719 907 756L875 747Z" fill="url(#${ns}feather)" stroke="#786b9e" stroke-width="3"/>
+        ${limb('right')}
+      </g>
+      ${leg(1)}${leg(0)}
+      <g data-j="q-coat">
+        <path d="M185 742Q310 608 484 581L590 633L667 772L568 868L426 864Q378 916 312 892Q400 847 358 772Q287 699 185 742Z" fill="url(#${ns}locks)"/>
+        <path d="M235 712Q387 721 463 643Q433 779 336 804Q479 775 535 689Q520 809 418 841Q561 834 607 718" fill="#d7cbec" stroke="#b6a6d3" stroke-width="3"/>
+        <path d="M405 867Q492 879 604 755L669 682L692 792L533 929L472 895L428 889Z" fill="url(#${ns}silk)" stroke="#89769f" stroke-width="3"/>
+        <path d="M436 886Q546 848 620 769Q563 864 499 911Z" fill="#d5c7ea"/>
+        <path d="M802 656Q903 645 927 719Q977 833 890 883L802 832Z" fill="url(#${ns}locks)"/>
+        ${keep.reduce((inside,key)=>`<g clip-path="${crop('without-'+key)}">${inside}</g>`,limb('whole'))}
+        ${layer('left')}${layer('far')}${layer('arm')}
+        <g data-j="q-blink" opacity="0">
+          <path d="M685 478L731 457L777 434L837 455L845 526L826 550L753 540L703 509Z M912 473L946 454L951 480L936 529L918 537L908 521Z" fill="#ffefe9"/>
+          <path d="M704 478Q761 541 834 491Q766 563 704 478Z M911 488Q920 503 939 477Q922 516 911 488Z" stroke="#493a55" fill="#604d68" stroke-width="4" stroke-linejoin="round"/>
+        </g>
+      </g>
+    </g>
+  </g>`;
+}
+function quarterPose(a,phase,power,run,fly,climb,beat,stroke,rise,blink,{move,op,shape}){
+  const ground=power*(1-fly),swing=sin(phase)*ground;
+  const bob=(1-Math.abs(cos(phase)))*(5+run*8)*ground;
+  const hop=a?.gait==='skip'?Math.max(0,swing)**1.35*12:0;
+  const tilt=(run*1.9+cos(phase*2))*ground-fly*climb*3.6;
+  move('quarter',tr(0,-bob-hop-13*fly+rise)+rot(tilt,315,508));
+  move('q-coat',rot(.95*swing,652,989));
+  const stride=(a?.gait==='tiptoe'?42:74+run*21)*ground;
+  for(let i=0;i<2;i++){
+    const p=phase+(i?PI:0),lift=Math.max(0,cos(p));
+    const hx=i?726:586,ax=hx+stride*sin(p)-fly*(i?39:76);
+    const ay=1175-lift*(56+run*48)*ground+2*bob*Math.max(0,-cos(p))-fly*(i?42:81);
+    const knee=mix(hx,ax,.55)+16+lift*stride*.27;
+    shape('q-leg'+i,`M${xy(hx-48,968)}Q${xy(knee-54,1080)} ${xy(ax-40,ay+8)}L${xy(ax+40,ay+12)}Q${xy(knee+57,1073)} ${xy(hx+44,968)}Z`);
+    const pitch=fly*(i?17:31)+ground*(lift*14-18*sin(p));
+    move('q-sole'+i,tr(ax,ay)+rot(pitch,0,0)+tr(-790,-1175));
+  }
+  move('q-arm',rot(-33+31*swing+32*fly,651,710));
+  move('q-far',rot(25+25*swing-27*fly,847,748));
+  move('q-tail',rot(4*sin(phase-.62)*ground+fly*(-5+5*sin(beat-.78)),368,1017));
+  const flap=5*cos(phase*2-.62)*ground+fly*(12+32*stroke);
+  move('q-left',rot(flap,578,718));
+  move('q-right',rot(-flap*.93,892,702));
+  op('q-blink',smooth(blink||0,.3,.78));
 }
 
 // Separate drawing layers for joints that stay live during each routine.
@@ -584,7 +673,10 @@ function dragonSVG(urls,ns){
   <path id="${ns}tone" d="M-9 1V-22L14 -27V-4C15 7 0 10 1 1C2 -3 6 -5 10 -5V-17L-5 -14V2C-5 12 -21 16 -20 7Q-20 1 -9 1Z" fill="#96b5fa" stroke="#f7f3ff" stroke-width="1.8"/>
  </defs>
  <g data-j="body" transform="translate(14.2 0) scale(.4)">
+ <g data-j="turn">
  ${profileSVG(urls,ns)}
+ ${quarterSVG(urls,ns)}
+ </g>
  <g data-j="torso">
    <g data-j="front">
    ${joint('tail','tail')}

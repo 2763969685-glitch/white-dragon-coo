@@ -2,7 +2,11 @@
 
 桌宠适用于 Coopanion 形象包 API 2。解压后的文件夹与 ZIP 均可通过「装扮」里的「导入」添加。选中「GPT · 白龙娘」即可使用。
 
-## 3.0 桌面漫游
+## 3.1 侧身跑与振翅飞行
+
+横向走跑时她会转向目的地，交替迈步、摆臂。向正上方移动时她会收起双脚，展开双翼，向斜上方飞行时会侧身振翅。到达后她会收翅，转回正面。离线漫游演示里可用「侧身跑」和「展翅飞」直接试动作。
+
+## 桌面漫游
 
 在「装扮」中选择「GPT · 白龙娘」。想让她经常在桌面上走动，请把 Coo 的「走动」设为「常走动」。选「多待着」会让她多休息，选「不乱动」会停止她的自主移动。下面三种漫游模式沿用这项设置。
 
@@ -29,7 +33,8 @@
 ## 来源与改动
 
 - 角色原设定为 B 站 [ZipZipPipe](https://www.bilibili.com/opus/1238613841710940181) 的 GPT 白龙。
-- 本包采用 [CrossPet · lokicorvus 与项目贡献者的 GPT 立绘](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)。CrossPet 根据社区设定使用 AI 工具绘制。WebP 文件保持原样。
+- 本包采用 [CrossPet · lokicorvus 与项目贡献者的 GPT 立绘](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)。CrossPet 根据社区设定使用 AI 工具绘制。来自上游的 30 张 WebP 文件保持原样。
+- 3.1 新增的 profile.webp 由 Codex 以 CrossPet 的 idle.webp 为参考，使用图像生成工具改绘。侧身跑步、抬脚、收翅和振翅等动作由本项目的程序驱动，侧面立绘和程序也按 CC BY-NC-SA 4.0 提供。
 - Codex 为 Coopanion 编写动作程序。新版运行时将原画分为头部、发梢、翅膀、尾巴和双脚等部件，补绘手臂、袖口及道具，加入眨眼、动作衔接、触碰反馈和 T3 小终端等动态效果。没有附带 Coopanion 或 CrossPet 的运行程序。
 - 立绘、此改编形象包及其演示沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)。仅限非商业使用。分享时请保留以上署名、许可链接和修改说明，衍生作品按同一许可分享。原项目的[授权说明](https://github.com/lokicorvus/crosspet/blob/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/LICENSE.md)随包附于 LICENSE.md。
 - 本作品为非官方同人创作，未获 OpenAI 或 T3 官方背书。相关名称与商标归各自权利人所有。

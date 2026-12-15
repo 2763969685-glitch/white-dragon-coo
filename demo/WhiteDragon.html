@@ -44,7 +44,7 @@ footer a{color:inherit;text-decoration:none}footer a:hover{text-decoration:under
 <button id="next" aria-label="下一个动作" title="下一个动作"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2L11 8L2 14ZM11.5 2H14V14H11.5Z"/></svg></button></div>
 <div class="tabs"><button id="chains" aria-pressed="true">组合连播</button><button id="single" aria-pressed="false">单个动作</button><button id="idle">回到待机</button></div>
 <nav aria-label="选择表演"></nav>
-<footer><a target="_blank" rel="noreferrer" href="https://github.com/lokicorvus/crosspet/tree/main/characters/gpt">CrossPet</a> · <a target="_blank" rel="noreferrer" href="https://www.bilibili.com/opus/1238613841710940181">ZipZipPipe</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> · Coopanion 改编版</footer>
+<footer><a target="_blank" rel="noreferrer" href="https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt">CrossPet</a> · <a target="_blank" rel="noreferrer" href="https://www.bilibili.com/opus/1238613841710940181">ZipZipPipe</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> · Coopanion 改编版</footer>
 </main><script>
 // GPT 白龙娘 · CrossPet (lokicorvus), concept by ZipZipPipe.
 // Coopanion adaptation and animation. See CREDITS.md and LICENSE.md (CC BY-NC-SA 4.0).
@@ -126,7 +126,7 @@ const smooth=(v,a,b)=>ease((v-a)/(b-a));
 const span=(x,a,b,c,d)=>smooth(x,a,b)*(1-smooth(x,c,d));
 const bump=(x,c,w)=>Math.abs(x-c)>w?0:.5+.5*cos((x-c)*PI/w);
 const basePose=()=>({x:179,y:431,u:374,v:429,r:0,nod:0,sway:0,dy:0,w:0,tuft:0,blush:0,smile:0,mouth:0,
-  close:0,wink:0,angry:0,frown:0,liftL:0,liftR:0,stepL:0,stepR:0,focus:0});
+  close:0,wink:0,angry:0,frown:0,liftL:0,liftR:0,stepL:0,stepR:0,focus:0,trail:0,follow:0});
 function segment(id,seconds){
   let names=programs[id]||[id],time=Math.max(0,seconds);
   for(const [i,name] of names.entries()){
@@ -241,6 +241,239 @@ function heartPoint(p){
   return [44*sin(r)**3,-2.6*(13*cos(r)-5*cos(2*r)-2*cos(3*r)-cos(4*r))];
 }
 
+// Feet move in stage pixels. A normalized destination survives a resize or a scale change.
+const travelStyles=['roam','rim','comet'];
+const destinations={
+  northwest:['左上角','Upper left',.03,.055],northeast:['右上角','Upper right',.97,.055],
+  southwest:['左下角','Lower left',.03,.95],southeast:['右下角','Lower right',.97,.95],
+  north:['上方','Top',.5,.04],south:['下方','Bottom',.5,.96],middle:['正中央','Middle',.5,.5],
+  spot:['指定位置','Position',.5,.5]
+};
+function rangeOf(b){
+  const {W,floorY,S}=b,pad=12+7*S;
+  const x0=Math.min(W/2,Math.max(b.minX??0,125*S+8)+pad);
+  const x1=Math.max(W/2,Math.min(b.maxX??W,W-125*S-8)-pad);
+  const floor=Math.max(0,Math.min(b.maxY??floorY,floorY));
+  const y0=Math.min(floor,Math.max(b.minY??0,256*S+8)+Math.min(30*S,.08*floor));
+  const y1=Math.max(y0,floor-6*S);
+  return {x0,x1,y0,y1,w:x1-x0,h:y1-y0};
+}
+function percent(v,fallback){return Number.isFinite(v)?sat(v/100):fallback}
+function targetPoint(b,x,y){
+  const {x0,y0,w,h}=rangeOf(b);
+  return {x:x0+w*sat(x),y:y0+h*sat(y)};
+}
+const travelMoves=Object.fromEntries(Object.entries(destinations).map(([id,[,,x,y]])=>[id,(params,b)=>targetPoint(b,
+  id==='spot'?percent(params.x,x):x,id==='spot'?percent(params.y,y):y)]));
+const routeMood={
+  roam:['walk','run','skip','glide','walk','tiptoe','run','glide','skip','walk'],
+  rim:['walk','tiptoe','walk','run','walk','skip','walk','tiptoe'],
+  comet:['chase','glide','chase','skip','chase','glide']
+};
+const visits={
+  roam:['wave','peek','search','heart','tea','hum','cheer','read','greet','paint'],
+  rim:['idle','read','wave','idle','tea','pat','idle','hum'],
+  comet:['catch','starlight','cheer','peek','heart','soar']
+};
+// Keep the path local in calm mode. Rim walks reach a corner before changing edges.
+function itinerary(style,i,here,b,calm=false,random=Math.random){
+  const {x0,y0,w,h}=rangeOf(b);
+  const norm=(v,origin,n)=>n>1?sat((v-origin)/n):.5;
+  const x=norm(here.x,x0,w),y=norm(here.y,y0,h);
+  const farX=x<.5?1:0,farY=y<.5?1:0;
+  let u=.5,v=.5;
+  const jitter=(scale)=>scale*(random()-.5);
+  if(style==='rim'){
+    const corners=[[.014,.982],[.986,.982],[.986,.024],[.014,.024]];
+    const distances=corners.map(([a,z])=>Math.hypot((a-x)*w,(z-y)*h));
+    const closest=distances.indexOf(Math.min(...distances));
+    const onX=x<.065||x>.935,onY=y<.065||y>.935;
+    if(!onX&&!onY){
+      const xDist=Math.min(x,1-x)*w,yDist=Math.min(y,1-y)*h;
+      if(xDist<yDist){u=x<.5?.014:.986;v=y}
+      else{u=x;v=y<.5?.024:.982}
+    }else if(onX&&onY){
+      [u,v]=corners[(closest+1)%4];
+    }else if(onX){u=x<.5?.014:.986;v=x<.5?.982:.024}
+    else{u=y<.5?.014:.986;v=y<.5?.024:.982}
+  }else{
+    const ends=style==='comet'?[[.11,.22],[.61,.83],[.9,.14],[.37,.56],[.84,.86],[.18,.71]]:
+      [[.18,.7],[.82,.21],[.92,.84],[.3,.13],[.08,.49],[.52,.89],[.87,.47],[.42,.28],[.12,.87],[.67,.61]];
+    [u,v]=ends[i%ends.length];u+=jitter(.14);v+=jitter(.16);
+    if(i===0){u=farX?.81:.19;v=farY?.7:.3}
+  }
+  if(Math.hypot((u-x)*w,(v-y)*h)<Math.min(100*b.S,.16*Math.hypot(w,h))){
+    if(w>=h){u=farX?.98:.02;v=style==='rim'?(y<.5?.024:.982):v}
+    else {v=farY?.98:.02;u=style==='rim'?(x<.5?.014:.986):u}
+  }
+  if(calm&&style!=='rim'){u=mix(x,u,.44);v=mix(y,v,.44)}
+  const goal=targetPoint(b,u,v);
+  const mood=routeMood[style],stop=visits[style];
+  return travelTo(here,goal,b,calm?'walk':mood[i%mood.length],stop[i%stop.length],style==='comet');
+}
+function travelTo(here,goal,b,gait,after='idle',star=false){
+  const r=rangeOf(b),dx=goal.x-here.x,dy=goal.y-here.y,d=Math.hypot(dx,dy);
+  const run=['run','chase','glide'].includes(gait);
+  const base=({tiptoe:85,walk:135,run:305,skip:166,glide:248,chase:337})[gait];
+  return {gait,after,star,run,d,goal,dx:dx/(d||1),dy:dy/(d||1),
+    speed:Math.max(base*clamp(b.S,.63,1.85),d/(run?5.6:8.6)),
+    params:{x:100*sat((goal.x-r.x0)/(r.w||1)),y:100*sat((goal.y-r.y0)/(r.h||1))}};
+}
+function travelRate(leg,t,d){
+  const cruise=leg.speed;
+  // Ease in, then brake from the remaining distance. The last few pixels always settle.
+  return Math.min(cruise*smooth(t,0,leg.run?.36:.32),Math.sqrt(2*cruise*3.8*d)+7);
+}
+function walkingCycle(){
+  let phase=0,speed=0;
+  return (leg,dist,remaining,dt,S)=>{
+    const v=dist/Math.max(dt,.001),scale=clamp(S,.25,3);
+    speed=mix(speed,v,1-Math.exp(-16*dt));
+    const pitch=leg.gait==='tiptoe'?61:leg.run?109:83;
+    // Limit cadence on a large desktop with a tiny pet. Lengthen the stride rather than vibrating.
+    phase=(phase+2*PI*Math.min(dt*(leg.run?3.5:2.45),dist/(pitch*scale)))%(2*PI);
+    const strength=sat(speed/Math.min(leg.speed*.7,96*scale))*smooth(remaining,0,22*scale);
+    const progress=sat(1-remaining/(leg.d||1));
+    // Screen y decreases on ascent, including a diagonal trip and native move() orders.
+    // Keep flight independent of the randomly chosen gait and of the footstep clock.
+    const climb=leg.dy < -0.0001;
+    const sail=!climb&&(leg.gait==='glide'||leg.dy>.76);
+    const fly=climb||sail?smooth(remaining,0,Math.min(18*scale,(leg.d||Infinity)*.25)):0;
+    return {phase,strength,dx:leg.dx,dy:leg.dy,gait:leg.gait,star:leg.star,progress,climb,fly};
+  };
+}
+// Animate opposite hands and feet. The tail trails the hip turn and the wings beat before lift-off.
+function gaitPose(s,a,t){
+  const {phase:r,strength:h,gait,fly,dx,dy}=a;
+  const run=gait==='run'||gait==='chase',skip=gait==='skip',tip=gait==='tiptoe';
+  const stride=(run?30:tip?13:22)*h*(1-fly),lift=(run?21:tip?10:15)*h;
+  const across=.4+.6*Math.abs(dx),swing=sin(r),bounce=1-Math.abs(cos(r));
+  s.stepL=stride*swing*across;s.stepR=-s.stepL;
+  s.liftL=lift*Math.max(0,cos(r))*(1-fly)+fly*13;
+  s.liftR=lift*Math.max(0,-cos(r))*(1-fly)+fly*18;
+  const arc=skip?17*Math.max(0,sin(r))**1.55:0;
+  s.dy-=h*(arc+bounce*(run?9:tip?3:5))*(1-fly)+fly*15;
+  const arm=(run?24:tip?10:18)*h*(1-fly);
+  s.x-=arm*swing+fly*42;s.u+=arm*swing+fly*40;
+  s.y-=arm*(1.05+.78*cos(r))+fly*51;s.v-=arm*(1.05-.78*cos(r))+fly*51;
+  if(tip){s.x+=36*h;s.u-=36*h;s.y-=h*18;s.v-=h*18}
+  s.sway+=h*(swing*(run?1.9:1.25)*(1-fly)+.5*dy);s.r+=h*(.95*sin(r-.72)*(1-fly)-1.7*dy);
+  s.nod+=h*(1.8*dy+1.3*cos(2*r)*(1-fly));s.tuft+=h*(4.5*cos(r-.45)+3.4*dy);
+  s.w+=h*((run?7:3)+4*sin(r*2-.7))*(1-fly);
+  s.smile=.6*h;s.mouth=(run?.52:0)*bounce*h;s.blush=.24*h;
+  s.trail=h*(run?1:.62)*sin(r-.45);
+  s.follow=+a.star*h;
+}
+
+// A side cel has its own pivot points in a 1254 x 1254 drawing. All joints face right.
+// The Coopanion stage owns the final reflection, including the position of the wing.
+images.push('profile');
+function profileSVG(urls,ns){
+  const cut=(name,d)=>`<clipPath id="${ns}p-${name}"><path d="${d}" clip-rule="evenodd"/></clipPath>`;
+  const cel=(id)=>`<use href="#${ns}side-cel" clip-path="url(#${ns}p-${id})"/>`;
+  const arm='M764 707Q839 761 756 807Q721 821 706 832L634 946Q599 965 559 941L538 899Q487 930 474 881Q464 842 498 839Q483 800 513 793L590 784Q602 779 623 758L660 750Q676 734 696 735Q710 712 730 722Z';
+  const wing='M272 772Q345 667 499 628Q572 609 572 644Q519 692 669 738L647 765L613 781Q595 796 549 797Q490 738 423 816Q431 742 367 747Q314 748 272 783Z';
+  const tail='M45 875L154 847L234 917Q279 930 313 957L369 951Q381 974 404 973Q365 1009 433 1041L397 1065Q390 1090 427 1109L286 1145L39 1011Z';
+  const body='M-10 -10H1264V654L1052 659L961 660L908 709L905 730L921 778L906 855L954 890L1056 1019L1036 1128L889 1110L865 1071Q846 1064 797 1106L811 1140L761 1152L675 1129L632 1119L660 1094Q588 1120 543 1090L525 1091L499 1110L416 1115L355 1086L329 1028L333 971L312 963L275 936L242 932L183 857L22 883L-10 831Z';
+  const leg=i=>`<g data-j="p-leg${i}" stroke-linejoin="round" stroke-linecap="round">
+     <path data-j="p-limb${i}" fill="url(#${ns}${i?'stocking':'locks'})" stroke="#594968" stroke-width="4.4"/>
+     <g data-j="p-boot${i}">${cel('boot')}</g></g>`;
+  return `<defs>
+    <image id="${ns}side-cel" width="1254" height="1254" href="${xml(urls.profile||urls.idle)}"/>
+    ${cut('tail',tail)}${cut('arm',arm)}${cut('wing',wing)}
+    ${cut('boot','M846 1175L868 1179L890 1173Q915 1145 932 1158L950 1153L1012 1174V1254H844Z')}
+    ${cut('far','M908 843L922 775L937 735Q966 691 983 694L993 669H1080V933H969L931 882Z')}
+    ${cut('whole',body)}
+    ${cut('core','M0 0H1254V1254H0Z '+arm.replace('M764 707','M764 709'))}
+    ${cut('covered','M0 0H1254V1254H0Z '+wing)}
+    ${cut('skirt','M0 0H1254V1254H0Z '+tail)}
+    <linearGradient id="${ns}stocking" x1="0" y1="0" x2="0.24" y2="1"><stop stop-color="#afa2cc"/><stop offset=".5" stop-color="#e9e0f7"/><stop offset="1" stop-color="#fffaff"/></linearGradient>
+    <linearGradient id="${ns}locks" x1="0" y1="1" x2=".4" y2="0"><stop stop-color="#bdaed9"/><stop offset=".65" stop-color="#e5def5"/><stop offset="1" stop-color="#fcf9ff"/></linearGradient>
+  </defs>
+  <g data-j="profile" data-profile="right" opacity="0" display="none">
+    <g transform="translate(-27 19) scale(.5)">
+      <g data-j="p-tail">${cel('tail')}</g>
+      <g data-j="p-far">${cel('far')}</g>
+      ${leg(0)}${leg(1)}
+      <g data-j="p-upper">
+        <path d="M263 771C326 686 445 629 543 610L572 600Q540 670 692 711L766 682L810 758L734 835L562 926L493 897Q427 911 372 899Q349 888 313 874C408 879 414 823 433 797L402 764Q350 736 263 771Z" fill="url(#${ns}locks)"/>
+        <path d="M298 773Q437 691 529 700Q514 820 405 841Q525 803 590 722Q598 818 499 864Q608 841 631 780L677 753L753 707" fill="#cdbfe5" stroke="#ad9eca" stroke-width="3"/>
+        <path d="M453 882Q544 901 656 799L713 767Q757 761 778 729L798 785Q745 846 667 881L596 959L503 937Q481 937 453 882Z" fill="url(#${ns}silk)" stroke="#897aa2" stroke-width="3.4"/>
+        <path d="M520 913Q651 873 705 812Q649 876 636 898L587 940Z" fill="#d7caed"/>
+        <g clip-path="url(#${ns}p-core)"><g clip-path="url(#${ns}p-covered)"><g clip-path="url(#${ns}p-skirt)">${cel('whole')}</g></g></g>
+        <g data-j="p-wing">${cel('wing')}</g>
+        <g data-j="p-arm">${cel('arm')}</g>
+        <g data-j="p-blink" opacity="0">
+          <path d="M872 487Q954 428 1018 491L1015 531L1002 568L938 558L905 540Z" fill="#ffefe9"/>
+          <path d="M889 489Q947 539 1008 504Q954 557 889 489Z" fill="#59475f" stroke="#493a53" stroke-width="4" stroke-linejoin="round"/>
+        </g>
+      </g>
+    </g>
+  </g>`;
+}
+// Bend the knee between the hip and the planted ankle. The boot has its own roll at toe-off.
+function sideStep(i,phase,reach,lift,air,impact,move,shape){
+  const p=phase+i*PI,back=cos(p),stride=-sin(p);
+  const swing=Math.max(0,-back),heel=Math.max(0,back);
+  const hx=754+(i?18:-18),hy=980;
+  const ax=hx+stride*reach*(1-air)-air*(i?75:147);
+  const ay=1176-swing*lift*(1-air)-air*(i?30:74)+impact*heel*(1-air);
+  const kx=mix(hx,ax,.51)+22+53*swing*reach/165+air*31,ky=mix(hy,ay,.54)-swing*18;
+  const q=(x,y)=>xy(x,y);
+  shape('p-limb'+i,`M${q(hx-49,hy)}Q${q(kx-64,ky-17)} ${q(ax-39,ay+9)}L${q(ax+34,ay+16)}Q${q(kx+52,ky+4)} ${q(hx+41,hy)}Z`);
+  const pitch=air*(i?22:44)+(1-air)*(Math.max(0,-stride)*33+swing*15-Math.max(0,stride)*12)*reach/164;
+  move('p-boot'+i,tr(ax,ay)+rot(pitch,0,0)+tr(-884,-1175));
+}
+// The power stroke of each beat precedes the lift of the body. Flight never advances the leg cycle.
+function locomotion(){
+  let air=0,beat=0,side=0,phase=0,power=0,running=0,climbing=0;
+  return (m,dt,s,{set,op,move,shape})=>{
+    const a=m.travel,ascending=!!a?.climb;
+    const approach=(v,target,seconds)=>v+clamp(target-v,-dt/seconds,dt/seconds);
+    const wantSide=!!a&&Math.abs(a.dx)>.31;
+    side=approach(side,wantSide?1:0,.155);
+    climbing=approach(climbing,+ascending,.16);
+    if(air===0&&a?.fly)beat=.16;
+    air=approach(air,a?.fly||0,a?.fly>.25?.145:.19);
+    const k=ease(air),profile=ease(side);
+    beat=(beat+dt*2*PI*(1.18+1.12*climbing))%(2*PI);
+    const stroke=sin(beat+.18*sin(beat)),sweep=k*(12+29*stroke);
+    const rise=k*(3.5*cos(beat-.28)-1.5);
+    const face=m.facing??1;
+    set('profile','data-profile',face<0?'left':'right');
+    set('body','data-flight',k.toFixed(3));
+    set('body','data-climb',ascending?'yes':'no');
+    // Counter the host's card-thin turn without introducing a second mirror.
+    const compensate=1/Math.max(.22,Math.abs(face));
+    move('body',tr(128,0)+' scale('+compensate.toFixed(4)+' 1) translate(-113.8 0) scale(.4)');
+    op('front',1-profile);op('profile',profile);
+    set('profile','display',profile>0?'inline':'none');
+    set('front','display',profile<1?'inline':'none');
+    if(a)phase=a.phase;
+    power=approach(power,a?.strength||0,.085);
+    running=approach(running,+(a?.gait==='run'||a?.gait==='chase'),.125);
+    if(profile>0){
+      const stride=sin(phase),spring=1-Math.abs(cos(phase));
+      const active=power*(1-k),tilt=(running*2.7+1.15*cos(phase*2))*active-climbing*k*6;
+      const reach=power*(a?.gait==='tiptoe'?60:103+running*50);
+      const bounce=(6+running*9)*spring*active;
+      const lift=power*(53+running*43);
+      const dip=a?.gait==='skip'?Math.max(0,stride)**1.35*13*active:0;
+      move('profile',tr(0,-bounce-dip-12*k+rise)+rot(tilt,340,510));
+      move('p-upper',rot(.68*cos(phase*2)*active,758,1000));
+      sideStep(0,phase,reach,lift,k,2*bounce,move,shape);
+      sideStep(1,phase,reach,lift,k,2*bounce,move,shape);
+      const pump=stride*active;
+      move('p-arm',rot(-42+41*pump+31*k,769,731));
+      move('p-far',tr(-80*(1-pump)*(1-k),0)+rot(24+6*pump-18*k,889,775));
+      op('p-blink',smooth(m.blink||0,.23,.72));
+      move('p-tail',rot(4*sin(phase-.74)*active+k*(-5+5*sin(beat-.83)),405,1015));
+      move('p-wing',rot(2+5*cos(phase*2-.8)*active+k*(17+36*stroke),649,749));
+    }
+    return {sweep,rise,k,stroke};
+  };
+}
+
 // Separate drawing layers for joints that stay live during each routine.
 function dragonSVG(urls,ns){
  const href=id=>'#'+ns+id;
@@ -272,6 +505,7 @@ function dragonSVG(urls,ns){
   ${crop('tail',tail)}
   ${crop('dress',middle+'M-5 385L60 377L82 369L103 363Q95 383 125 400Q104 422 105 436Q82 419 65 454L50 460H-5Z M449 367Q484 374 532 404L578 425V451L557 446Q524 425 509 421Q498 420 490 438Q464 409 451 435Q451 425 431 402Q450 389 449 367Z '+cropTail+'M210 583L230 582L260 589L266 604L273 650H193L199 610L209 609Z M278 602L298 604Q319 614 342 613L352 650H275Z')}
   ${gradient('silk',['#ffffff','#fbf8ff','#e6def5','#c1b4dd'])}
+  ${gradient('feather',['#f3ecff','#dcd3fa','#bba9df','#a193cb'])}
   ${gradient('skin',['#fff9f3','#fff3ed','#f8e2dc'])}
   ${gradient('ice',['#f2fcff','#85d5fc','#9d95ed'])}
   ${gradient('love',['#fff1fa','#ffb5d9','#de7fb8'])}
@@ -283,13 +517,20 @@ function dragonSVG(urls,ns){
   <path id="${ns}tone" d="M-9 1V-22L14 -27V-4C15 7 0 10 1 1C2 -3 6 -5 10 -5V-17L-5 -14V2C-5 12 -21 16 -20 7Q-20 1 -9 1Z" fill="#96b5fa" stroke="#f7f3ff" stroke-width="1.8"/>
  </defs>
  <g data-j="body" transform="translate(14.2 0) scale(.4)">
+ ${profileSVG(urls,ns)}
  <g data-j="torso">
+   <g data-j="front">
+   ${joint('tail','tail')}
+
    <path fill="#ddd4f3" stroke="#857a9e" stroke-width="1.5" d="M66 455Q71 424 101 377L126 392L122 441Q83 431 66 455Z"/>
    <path fill="#eee5f9" stroke="#867b98" stroke-width="1.4" d="M438 432L439 387Q488 366 525 432L484 449Z"/>
    <path fill="#f8f4fc" stroke="#cec2e3" stroke-width="1.5" d="M418 493Q442 384 485 396Q507 401 523 430L517 439L487 444L459 526Z"/>
-   ${joint('tail','tail')}${joint('left','left')}${joint('right','right')}
+   <g data-j="folded">${joint('left','left')}${joint('right','right')}</g>
    ${joint('shoe0','shoe0')}${joint('shoe1','shoe1')}
    ${use('still','dress')}
+   <g data-j="wingSpan" opacity="0">
+    ${[0,1].map(i=>`<g data-j="flightWing${i}"><path fill="url(#${ns}silk)" stroke="#574872" stroke-width="3" stroke-linejoin="round" d="M52 16Q27 -16 15 -45Q11 -61 2 -55C-66 -40 -122 -11 -167 54Q-113 22 -81 72Q-53 34 -13 60Q13 34 50 54Q60 38 52 16Z"/><path fill="url(#${ns}feather)" stroke="#9386b5" stroke-width="2.2" d="M46 23Q25 -8 7 -42Q-76 -17 -153 44Q-106 23 -80 69Q-48 33 -13 57Q16 31 51 51Q55 35 46 23Z"/><path d="M-81 69Q-47 9 6 -43L-13 57M51 51Q51 8 6 -43" fill="none" stroke="#aa9cc8" stroke-width="7"/><path d="M-81 69Q-47 9 6 -43L-13 57M51 51Q51 8 6 -43" fill="none" stroke="#fcfaff" stroke-width="3.6"/></g>`).join('')}
+   </g>
    <g data-j="head">
      ${joint('tuft','tuft')}${use('still','head')}
      ${eye(0)}${eye(1)}
@@ -356,7 +597,14 @@ function dragonSVG(urls,ns){
      </g>
    </g>
    ${hand(0)}${hand(1)}
+   </g>
    <g data-j="effects">
+     <g data-j="comet" opacity="0">
+       <circle r="57" fill="url(#${ns}glow)"/>
+       <path d="M-39 0q-16 -5 -38 2M-43 10q-21 0 -36 9" stroke="#cbe7ff" opacity=".82" stroke-width="4" fill="none" stroke-linecap="round"/>
+       <path d="M0 -32L10 -11L32 -6L16 9L20 31L0 19L-20 31L-16 9L-32 -6L-10 -11Z" fill="url(#${ns}ice)" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+       <path d="M-7 -2v6M7 -2v6" fill="none" stroke="#44558e" stroke-width="4.2" stroke-linecap="round"/>
+     </g>
      <g data-f="star"><g data-j="star"><circle r="85" fill="url(#${ns}glow)"/><path d="M0 -39L11 -13L40 -10L19 10L25 37L0 23L-25 37L-19 10L-40 -10L-11 -13Z" fill="url(#${ns}ice)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M-13 -4L-4 -6L0 -17" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/></g></g>
      ${['hearty','spark','tone'].map(id=>`<g data-f="${id}">${Array.from({length:id==='spark'?8:3},(_,i)=>group(id+i,use(id))).join('')}</g>`).join('')}
      <g data-f="sleep">${[0,1,2].map(i=>`<path data-j="z${i}" d="M-8 -9H8L-8 9H8" stroke="#8886cf" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" fill="none"/>`).join('')}</g>
@@ -368,6 +616,7 @@ const f2=x=>Math.round(x*100)/100;
 const xy=(x,y)=>f2(x)+' '+f2(y);
 const zoom=(s)=>' scale('+Math.max(.001,s).toFixed(3)+')';
 function motionRig(urls){
+  const travelPose=locomotion();
   const ns='sora'+(++serial)+'-';
   let group=null,node={},items={},time=-1,state=basePose(),memo={},age=0,last='';
   const attr=(el,k,v)=>{if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)};
@@ -403,7 +652,8 @@ function motionRig(urls){
   function pose(id,p,m,holding){
     let {s,fx,q}=choreograph(id,p,m.t,holding);
     const walk=m.mode==='walk'||m.mode==='run';
-    if(walk||m.mode==='dance'){
+    if(walk&&m.travel)gaitPose(s,m.travel,m.t);
+    else if(walk||m.mode==='dance'){
       for(const [i,leg] of m.legs.entries()){
         const side=i?'R':'L';
         s['step'+side]=leg[2]-leg[0];s['lift'+side]+=clamp(241-leg[3],0,15);
@@ -544,17 +794,24 @@ function motionRig(urls){
       }
       attr(g,'data-motion',next&&weight>=.5?next:name);
       const breath=sin(2.32*t),swing=m.swing||0;
-      const tail=2.4*sin(t*1.75-.5)+s.sway*.42+.1*swing;
+      const tail=clamp(2.4*sin(t*1.75-.5)+s.sway*.42+.095*swing+2.4*s.trail,-5,5);
+      const {sweep,rise,k,stroke}=travelPose(m,dt,s,{op,set,move,shape});
       const wing=s.w+1.65*sin(t*2.32-.3)-.04*swing;
-      move('torso',tr(0,s.dy)+rot(s.sway,273,620));
+      move('torso',tr(0,s.dy+rise)+rot(s.sway,273,620));
       move('head',tr(.3*s.r,s.nod+1.15*breath)+rot(s.r+.34*sin(t*1.9),270,329));
       move('tuft',rot(3.7*sin(2.32*t-.52)+.27*swing+.68*s.r+s.tuft,243,52));
       move('tail',rot(tail,458,490));
-      move('left',rot(wing,106,387));move('right',rot(-wing,448,385));
+      move('left',rot(wing+sweep,106,387));move('right',rot(-wing-sweep,448,385));
+      op('folded',1-k);op('wingSpan',k);
+      for(let i=0;i<2;i++){
+        const arc=wing*.28+sweep;
+        const reach=.74+.26*k-.07*k*stroke*stroke;
+        move('flightWing'+i,tr(i?435:130,389)+' scale('+(i?-1:1)+' 1)'+rot(arc,53,26)+' scale('+xy(reach,1-.16*stroke*k)+')');
+      }
       for(let i=0;i<2;i++){
         const side=i?'R':'L';
         const stride=s['step'+side],lift=s['lift'+side];
-        move('shoe'+i,tr(.28*stride,-1.08*lift)+rot(-.64*stride+(i?-1:1)*.58*lift,i?307:229,i?603:578));
+        move('shoe'+i,tr(.55*stride,-1.05*lift)+rot(-.57*stride+(i?-1:1)*.58*lift,i?307:229,i?603:578));
         const close=Math.max(s.close,(i===0?s.wink:0),m.blink||0);
         op('lid'+i,smooth(close,.21,.74));
       }
@@ -564,6 +821,8 @@ function motionRig(urls){
       shape('lip','M'+xy(269-width,y)+'Q'+xy(269,y+up)+' '+xy(269+width,y)+'Q'+xy(269,y+up+13*s.mouth)+' '+xy(269-width,y)+'Z');
       op('lip',Math.max(s.smile,s.mouth,s.frown));
       sleeve(0,s.x,s.y);sleeve(1,s.u,s.v);
+      if(s.follow>.001)pop('comet',541+21*sin(4*t),230+39*cos(4.7*t),9*sin(5*t),s.follow);
+      op('comet',s.follow);
       drawFX(target.fx,phase,target.q,s,t,dt,m.facing);
     },
     snapshot:()=>({...state}),

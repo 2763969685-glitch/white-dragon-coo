@@ -6,7 +6,7 @@
 
 - 角色原设定为 B 站 [ZipZipPipe 的 GPT 白龙](https://www.bilibili.com/opus/1238613841710940181)。
 - 30 张 WebP 立绘来自 [CrossPet · lokicorvus 与项目贡献者](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)。CrossPet 以社区角色设定为基础，用 AI 工具绘制桌宠立绘。原文件按上游的 CC BY-NC-SA 4.0 许可随包提供。
-- 本项目由 Codex 适配 Coopanion。保留原始 WebP 文件，运行时拆分部件，补绘手臂、袖口和道具，加入动作衔接、触碰反馈、桌面漫游和互动演示。本项目新增的补绘、程序、文档、演示和视频也按 CC BY-NC-SA 4.0 提供。
+- 本项目由 Codex 适配 Coopanion。3.1 新增的 `profile.webp` 由 Codex 使用图像生成工具，根据 CrossPet 的 `idle.webp` 改绘为侧面形象，按 CC BY-NC-SA 4.0 提供。保留原始 WebP 文件，运行时拆分部件，补绘手臂、袖口和道具，加入动作衔接、触碰反馈、桌面漫游和互动演示。本项目新增的补绘、程序、文档、演示和视频也按 CC BY-NC-SA 4.0 提供。
 
 [形象包内的 LICENSE.md](white-dragon-coo/LICENSE.md) 是 [CrossPet 素材授权说明](https://github.com/lokicorvus/crosspet/blob/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/LICENSE.md)的原文副本。本项目只取用其中的 GPT 白龙立绘。文件里的其他角色、目录和反馈渠道属于上游项目。本包不含 Coopanion 或 CrossPet 的运行程序，第三方依赖及既有设定的权利归各自权利人。
 

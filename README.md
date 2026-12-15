@@ -2,19 +2,27 @@
 
 一只会在桌面上散步的 [Coopanion](https://github.com/Pal-AI-Lab/Coopanion) 白龙娘。她会侧身跑向目的地，遇到高处就收脚振翅，落地再回头看你。点点翅膀，她还会扑腾两下。
 
-**[下载桌宠安装包 · 3.43 MiB](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Coo.zip)**　[完整离线版](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-3.2.0.zip)　[查看发布记录](https://github.com/2763969685-glitch/white-dragon-coo/releases)
+**[下载桌宠安装包 · 3.44 MiB](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.3.0/WhiteDragon-Coo.zip)**　[完整离线版](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.3.0/WhiteDragon-3.3.0.zip)　[查看发布记录](https://github.com/2763969685-glitch/white-dragon-coo/releases)
 
 ![白龙娘以 45° 斜侧身向右上方飞，斜跑落地，再向左转身飞行](demo/walk.webp)
 
-[漫游演示 · 28 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Walk.mp4)　[连续演出 · 51 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.2.0/WhiteDragon-Show.mp4)
+[漫游演示 · 28 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.3.0/WhiteDragon-Walk.mp4)　[连续演出 · 51 秒](https://github.com/2763969685-glitch/white-dragon-coo/releases/download/v3.3.0/WhiteDragon-Show.mp4)
 
-## 3.2 的新动作
+## 3.3 小短手与星光漫步
 
-- 增加左右 45° 斜侧身，斜着跑和飞时都能看到两只眼睛。转身时会先经过斜侧面，再转到正面或纯侧面。
+- 挥手时能看到掌纹，捂眼和打字时露出手背。思考时，她会半握一只手贴在脸边，另一只手自然垂下。
+- 两只袖子从电脑两边绕到键盘上方，左右食指交替点亮按键。
+- 45° 斜走时，前后脚分开落地，屈膝时对侧手臂向前摆。侧跑会抬起脚跟，停下后两只鞋底齐平。走跑时减小了身体的摇晃。
+- 尾尖稍晚于尾根摆动，飞行时向上卷。蓝紫星光、花瓣和光点围绕着她，起飞时翅膀两侧出现气流。
 
-- 横向走跑时转向目的地，两脚交替落地，手臂反向摆动，尾巴跟随步伐轻摆。
-- 向高处移动时收起双脚。正上方展开双翼，斜向上会以近大远小的双翼振翅。飞行期间暂停脚步声与跑步扬尘。
-- 想先看看动作，可以打开离线演示里的「45° 斜行」「侧身跑」或「展翅飞」。
+![待机、挥手、打字、捧杯、思考和捂眼时的手势](demo/hands.png)
+
+<details>
+<summary>逐帧看 45° 斜走时的落脚和摆臂</summary>
+
+![从左至右、从上至下为一整步的八个时刻](demo/steps.png)
+
+</details>
 
 ## 在 Coo 里启用
 
@@ -45,6 +53,7 @@
 
 下载并解压完整离线版，直接用浏览器打开下面任意一个文件。演示无需联网。
 
+- [demo/WhiteDragon-Details.html](demo/WhiteDragon-Details.html) 同步显示全身和局部特写，可以切换八个动作，暂停或半速看手势、步态和尾巴。
 - [demo/WhiteDragon-Walk.html](demo/WhiteDragon-Walk.html) 可切换三种漫游方式，单击空地让她走过去，双击让她小跑。
 - [demo/WhiteDragon.html](demo/WhiteDragon.html) 可点播 20 个单独动作和 8 组连续动作，支持暂停、循环和拖动进度。
 
@@ -62,7 +71,7 @@ npm run pack
 
 `npm test` 检查入口、动作、移动目标和安装包内每个文件。`npm run pack` 会重新生成 `dist/WhiteDragon-Coo.zip`。
 
-若有解包形式的 Coopanion，可把下方路径换成实际的 `resources/app` 目录，运行连续动作、漫游边界、交互、侧身转向、振翅飞行、四向斜行和压力测试。
+若有解包形式的 Coopanion，可把下方路径换成实际的 `resources/app` 目录，运行连续动作、漫游边界、交互、侧身转向、振翅飞行、四向斜行、手势朝向、步态稳定性、环绕特效和压力测试。
 
 ```sh
 npm run test:coo -- "路径/Coopanion/resources/app"

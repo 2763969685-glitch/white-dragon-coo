@@ -6,10 +6,10 @@
     "zh": "GPT · 白龙娘",
     "en": "GPT · White Dragon"
   },
-  "version": "3.2.0",
+  "version": "3.3.0",
   "about": {
-    "zh": "白龙娘会侧身走跑、以 45° 斜侧身转向，往高处移动时收起双脚、振翅飞行。点头顶会害羞，点翅膀会扑腾，点身体会比心。支持自由漫步、沿边散步和追逐星光。",
-    "en": "A white dragon who runs in profile, turns through a three-quarter view and beats her wings to climb. She explores the desktop, follows its edges and chases stars."
+    "zh": "白龙娘拥有精细五指手势与环绕星光特效，步态平稳自然，会侧身走跑、以 45° 斜侧身转向，往高处移动时收起双脚、振翅飞行。点头顶会害羞，点翅膀会扑腾，点身体会比心。支持自由漫步、沿边散步和追逐星光。",
+    "en": "A white dragon with refined five-finger gestures, ambient starlight aura, steady walking gait, profile running, three-quarter turns and winged ascent. She explores the desktop, follows its edges and chases stars."
   },
   "author": "CrossPet · ZipZipPipe · Codex",
   "license": "CC BY-NC-SA 4.0",
@@ -25,8 +25,8 @@
       "url": "https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt"
     },
     {
-      "role": "侧面改绘与 Coopanion 动画适配",
-      "name": "Codex"
+      "role": "侧身与 45° 改绘、五指细化、环绕特效与 Coopanion 动画适配",
+      "name": "Codex / Antigravity"
     }
   ],
   "entry": "figure.js",

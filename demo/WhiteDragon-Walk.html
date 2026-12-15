@@ -205,7 +205,10 @@ function choreograph(id,p,t,hold=false){
     }
     case 'build':{
       const type=span(p,.15,.22,.64,.72),ok=span(p,.68,.77,.85,.97),tap=sin(beat*9);
-      hands(218+14*tap,457-18*Math.max(0,tap)*type-70*ok,321+9*cos(beat*9),457+18*Math.min(0,tap)*type-72*ok,a);
+      // Keyboard runs from y=443 to 467. Alternating fingertips land on the key row at y=453.
+      const row=438+1.25*sin(beat*18);
+      hands(217+5*cos(beat*2),row-7.5*Math.max(0,tap)*type-51*ok,
+            323+5*sin(beat*2),row+7.5*Math.min(0,tap)*type-53*ok,a);
       s.nod=type*(6+1.9*cos(beat*9))-2*ok;s.r=a*(-2+2*sin(beat*2));s.focus=type;
       s.smile=ok;s.close=.98*bump(p,.795,.079);s.blush=.6*ok;s.dy=-13*ok;
       fx='terminal';q=span(p,.01,.16,.81,.98);break;
@@ -365,10 +368,11 @@ function walkingCycle(){
   let phase=0,speed=0;
   return (leg,dist,remaining,dt,S)=>{
     const v=dist/Math.max(dt,.001),scale=clamp(S,.25,3);
-    speed=mix(speed,v,1-Math.exp(-16*dt));
-    const pitch=leg.gait==='tiptoe'?61:leg.run?109:83;
-    // Limit cadence on a large desktop with a tiny pet. Lengthen the stride rather than vibrating.
-    phase=(phase+2*PI*Math.min(dt*(leg.run?3.5:2.45),dist/(pitch*scale)))%(2*PI);
+    speed=mix(speed,v,1-Math.exp(-14*dt));
+    // Measure travel in the direction of the planted sole, accounting for foreshortening.
+    const diagonal=1-smooth(Math.abs(leg.dx),.84,.98);
+    const pitch=leg.gait==='tiptoe'?54:leg.run?110-13*diagonal:76-10*diagonal;
+    phase=(phase+2*PI*Math.min(dt*(leg.run?2.65:1.85),dist/(pitch*scale)))%(2*PI);
     const strength=sat(speed/Math.min(leg.speed*.7,96*scale))*smooth(remaining,0,22*scale);
     const progress=sat(1-remaining/(leg.d||1));
     // Screen y decreases on ascent, including a diagonal trip and native move() orders.
@@ -379,27 +383,89 @@ function walkingCycle(){
     return {phase,strength,dx:leg.dx,dy:leg.dy,gait:leg.gait,star:leg.star,progress,climb,fly};
   };
 }
-// Animate opposite hands and feet. The tail trails the hip turn and the wings beat before lift-off.
+// Animate opposite hands and feet with stabilized head and minimal torso sway.
 function gaitPose(s,a,t){
   const {phase:r,strength:h,gait,fly,dx,dy}=a;
   const run=gait==='run'||gait==='chase',skip=gait==='skip',tip=gait==='tiptoe';
-  const stride=(run?30:tip?13:22)*h*(1-fly),lift=(run?21:tip?10:15)*h;
+  const stride=(run?26:tip?12:18)*h*(1-fly),lift=(run?17:tip?9:12)*h;
   const across=.4+.6*Math.abs(dx),swing=sin(r),bounce=1-Math.abs(cos(r));
   s.stepL=stride*swing*across;s.stepR=-s.stepL;
   s.liftL=lift*Math.max(0,cos(r))*(1-fly)+fly*13;
   s.liftR=lift*Math.max(0,-cos(r))*(1-fly)+fly*18;
-  const arc=skip?17*Math.max(0,sin(r))**1.55:0;
-  s.dy-=h*(arc+bounce*(run?9:tip?3:5))*(1-fly)+fly*15;
-  const arm=(run?24:tip?10:18)*h*(1-fly);
-  s.x-=arm*swing+fly*42;s.u+=arm*swing+fly*40;
-  s.y-=arm*(1.05+.78*cos(r))+fly*51;s.v-=arm*(1.05-.78*cos(r))+fly*51;
-  if(tip){s.x+=36*h;s.u-=36*h;s.y-=h*18;s.v-=h*18}
-  s.sway+=h*(swing*(run?1.9:1.25)*(1-fly)+.5*dy);s.r+=h*(.95*sin(r-.72)*(1-fly)-1.7*dy);
-  s.nod+=h*(1.8*dy+1.3*cos(2*r)*(1-fly));s.tuft+=h*(4.5*cos(r-.45)+3.4*dy);
-  s.w+=h*((run?7:3)+4*sin(r*2-.7))*(1-fly);
-  s.smile=.6*h;s.mouth=(run?.52:0)*bounce*h;s.blush=.24*h;
-  s.trail=h*(run?1:.62)*sin(r-.45);
+  const arc=skip?6.5*Math.max(0,sin(r))**1.55:0;
+  s.dy-=h*(arc+bounce*(run?3.4:tip?1.2:1.9))*(1-fly)+fly*13;
+  const arm=(run?15:tip?7:10.5)*h*(1-fly);
+  s.x-=arm*swing+fly*38;s.u+=arm*swing+fly*36;
+  s.y-=arm*(.85+.55*cos(r))+fly*48;s.v-=arm*(.85-.55*cos(r))+fly*48;
+  if(tip){s.x+=24*h;s.u-=24*h;s.y-=h*14;s.v-=h*14}
+  s.sway+=h*(swing*(run?.46:.28)*(1-fly)+.22*dy);
+  s.r+=h*(.22*sin(r-.65)*(1-fly)-.65*dy);
+  s.nod+=h*(.75*dy+.38*cos(2*r)*(1-fly));
+  s.tuft+=h*(2.4*cos(r-.45)+2.2*dy);
+  s.w+=h*((run?3.8:1.6)+1.8*sin(r*2-.7))*(1-fly);
+  s.smile=.6*h;s.mouth=(run?.42:0)*bounce*h;s.blush=.24*h;
+  s.trail=h*(run?.72:.45)*sin(r-.45);
   s.follow=+a.star*h;
+}
+
+// Local wrist at (0,12), four rounded fingertips along a shallow arc, thumb on the radial side.
+// Fold seams end near the knuckles. At desktop scale the silhouette carries the gesture.
+const palmShapes={
+ // Upper contour is the outside of the little finger. These hands show knuckles, not palm lines.
+ back:[
+  'M-9 11Q-15 8 -16 1L-16 -6C-16 -10 -12 -12 -9 -8C-8.6 -14 -3.3 -15 -1.3 -11C0 -16.8 5 -16 6.7 -10.9C8.3 -15.5 14.1 -14 14.7 -9.5L14.8 -3Q18.1 -4.4 19.3 -1.7C20.5 3 14.8 8.4 9 11.5Q.5 13.6 -9 11Z',
+  'M-9 -8l.4 3.7M-1.3 -11l.2 4.1M6.7 -10.9l.1 4.3M14.8 -3l-.5 2.2',
+  'M-5 -10l.2 1.2M2.5 -12l.1 1.3M10.5 -10.6l.1 1.2'
+ ],
+ knuckle:[
+  'M-9 11Q-15 10 -16 3L-16 -5Q-15 -11 -9 -8C-8.5 -13 -3 -14 -.6 -10.5Q4 -16 8 -10Q15 -12 16 -5L15.8 -.5Q19 .5 18.6 4Q17 8 10 10.5Q1 14 -9 11Z',
+  'M-9 -8l.3 3M-.6 -10.5l.3 3.3M8 -10l.2 3.9M15.8 -.5l-1.3 3',
+  'M-6 4Q-.8 6 5 3'
+ ],
+ // Three-quarter view of fingers folded toward the cheek. The thumb lies on the far side.
+ curl:[
+  'M-9 12C-11 7 -13 2 -12 -5Q-11 -10 -7 -12Q-3 -15 1 -14C6 -17 13 -12 12 -8Q16 -4.5 12 -1Q14 3 9 5Q11 9 7 12Q-1 16 -9 12Z',
+  'M1 -14Q8 -13 12 -8M4 -7Q10 -5 12 -1M3 -1Q8 .1 9 5',
+  'M-9 -3Q-8 -8 -5 -9'
+ ],
+ soft:[
+  'M-9 11C-14 9 -17 5 -17 -1Q-17 -10 -13 -10Q-10.7 -10 -9.5 -7.7C-9.4 -15 -3.1 -16 -1.4 -10.4C-.7 -17.5 6.2 -17.7 6.9 -10C9 -16 15.2 -14.4 15 -7L14.6 -3C19 -5 22.1 -.7 19.1 3.6Q15.7 9.3 9.4 11.7Q-.5 15 -9 11Z',
+  'M-9.5 -7.7l.2 3M-1.4 -10.4l.1 3.6M6.9 -10l-.2 3.4M14.6 -3Q12.4 -1 12 1',
+  'M-10 5Q-7 8 -3.8 8.2'
+ ],
+ open:[
+  'M-9 12C-14 9 -16 6 -17 .5L-19 -6Q-20 -10.2 -16.3 -11Q-13.7 -11.6 -10.3 -6.8L-11 -13C-11.8 -18.1 -4.6 -19.2 -3.6 -13.4L-2.4 -9.8L-2.2 -16.6C-2 -22 5.4 -21.9 5.5 -16.3L5.3 -9.6L7.3 -14.2C9.3 -19.9 16.4 -17.4 14.7 -11.7L12.8 -3Q19.4 -9 21.5 -4.3C23.3 .4 16.1 7 11.4 10.8Q1.8 16.3 -9 12Z',
+  'M-10.3 -6.8l1 2.6M-2.4 -9.8l.2 3.5M5.3 -9.6L5 -6M12.8 -3Q8.5 -.6 8.2 3.6',
+  'M-8.3 -13.6l.7 2.5M.7 -16l-.1 2.8M10.6 -13l-.7 2'
+ ],
+ point:[
+  'M-10 10Q-15 7 -16 1C-17 -8 -12.4 -12 -8.6 -8C-8.6 -12.4 -3.1 -14.8 -.8 -10.6C.3 -14.6 5.6 -15 7 -11L7.5 -14.7C8.3 -21.1 16.3 -20 15.6 -13.6L14.6 -4.4C19.3 -6.3 22 .1 18.2 4.7C12.5 12.2 2.5 15.7 -10 10Z',
+  'M-8.6 -8L-8 -4.1M-.8 -10.6L-.6 -5.3M7 -11L6.5 -5M14.6 -4.4Q12 -2.8 11 1.6',
+  'M-11 3.4Q-9 6 -5.5 6.6M11 -14.7l-.3 2'
+ ],
+ grip:[
+  'M-11 10Q-17 6 -16.5 -2C-16 -9 -13 -12.3 -9 -10.6Q-5.6 -15.1 -.6 -12.5Q4 -15.6 8 -11.8C12.5 -13 16 -10 16 -4.8C19 .3 15.6 8.1 9.8 10.8Q-.3 16.8 -11 10Z',
+  'M-9 -10.6Q-10 -8 -9.2 -5.3M-.6 -12.5Q-1.6 -9.7 -.6 -6.7M8 -11.8Q7 -10.4 7.1 -8.4',
+  'M-12 1.4Q-11.5 4.8 -7.8 6.6',
+  'M12.5 6C18 4 20 -2 16.3 -5.4C13.2 -8.6 7.6 -5.6 4.7 -2.6C1.9 .6 4.4 4.8 8 3.7L11 2.5'
+ ]
+};
+function palm(ns,kind){
+ const side=({back:'back',knuckle:'back',point:'back',curl:'edge',grip:'grip'})[kind]||'palm';
+ const dorsal=side==='back';
+ const [contour,crease,shine,thumb]=palmShapes[kind];
+ return `<g data-palm="${kind}" data-surface="${side}" stroke-linecap="round" stroke-linejoin="round">
+    <path d="${contour}" stroke="#68515e" stroke-width="1.95" fill="url(#${ns}skin)"/>
+    ${dorsal?'<path d="M-9 4Q-6 7 2 7" stroke="#fffefa" stroke-width="2" opacity=".73" fill="none"/>':side==='palm'?'<path d="M-8 1Q-2 -2 3 .5M-6 5Q-2 6 1 5" stroke="#dda39e" stroke-width="1.25" fill="none"/><ellipse cx="-3" cy="2" rx="8" ry="5" fill="#ffb6b1" opacity=".18"/>':''}
+    <path d="${crease}" fill="none" stroke="#ad7981" stroke-width="1.35"/>
+    ${thumb?`<path d="${thumb}" fill="url(#${ns}skin)" stroke="#835c66" stroke-width="1.65"/>`:''}
+    <path d="${shine}" stroke="#fffef9" stroke-width="1.65" opacity=".93" fill="none"/>
+ </g>`;
+}
+function movingHand(ns,view,near){
+ // The sleeve overlaps the wrist. In profile a relaxed fist leads and the trailing fingers curl inward.
+ const tf=near?'translate(-26 13) rotate(58) scale(1.95 -2.01)':'translate(21 -16) rotate(53) scale(-2.12 2.08)';
+ return `<g data-j="${view}-hand-${near?'near':'far'}"><g transform="${tf}">${palm(ns,near?'back':'grip')}</g></g>`;
 }
 
 // A side cel has its own pivot points in a 1254 x 1254 drawing. All joints face right.
@@ -409,17 +475,22 @@ function profileSVG(urls,ns){
   const cut=(name,d)=>`<clipPath id="${ns}p-${name}"><path d="${d}" clip-rule="evenodd"/></clipPath>`;
   const cel=(id)=>`<use href="#${ns}side-cel" clip-path="url(#${ns}p-${id})"/>`;
   const arm='M764 707Q839 761 756 807Q721 821 706 832L634 946Q599 965 559 941L538 899Q487 930 474 881Q464 842 498 839Q483 800 513 793L590 784Q602 779 623 758L660 750Q676 734 696 735Q710 712 730 722Z';
+  // Sleeve-only clip stops cleanly at the embroidered cuff opening so our detailed 5-finger hand replaces the old round blob.
+  const sleeve='M764 707Q839 761 756 807Q721 821 706 832L634 946Q599 965 559 941L548 914Q542 885 529 858Q516 834 503 821Q490 800 513 793L590 784Q602 779 623 758L660 750Q676 734 696 735Q710 712 730 722Z';
+  const far='M908 843L922 775L937 735Q966 691 983 694L993 669H1080V933H969L931 882Z';
+  const farSleeve='M908 843L922 775L937 735Q960 712 980 732L1026 792L1042 933H969L931 882Z';
   const wing='M272 772Q345 667 499 628Q572 609 572 644Q519 692 669 738L647 765L613 781Q595 796 549 797Q490 738 423 816Q431 742 367 747Q314 748 272 783Z';
   const tail='M45 875L154 847L234 917Q279 930 313 957L369 951Q381 974 404 973Q365 1009 433 1041L397 1065Q390 1090 427 1109L286 1145L39 1011Z';
   const body='M-10 -10H1264V654L1052 659L961 660L908 709L905 730L921 778L906 855L954 890L1056 1019L1036 1128L889 1110L865 1071Q846 1064 797 1106L811 1140L761 1152L675 1129L632 1119L660 1094Q588 1120 543 1090L525 1091L499 1110L416 1115L355 1086L329 1028L333 971L312 963L275 936L242 932L183 857L22 883L-10 831Z';
+  const nearHand=movingHand(ns,'p',true),farHand=movingHand(ns,'p',false);
   const leg=i=>`<g data-j="p-leg${i}" stroke-linejoin="round" stroke-linecap="round">
      <path data-j="p-limb${i}" fill="url(#${ns}${i?'stocking':'locks'})" stroke="#594968" stroke-width="4.4"/>
      <g data-j="p-boot${i}">${cel('boot')}</g></g>`;
   return `<defs>
     <image id="${ns}side-cel" width="1254" height="1254" href="${xml(urls.profile||urls.idle)}"/>
-    ${cut('tail',tail)}${cut('arm',arm)}${cut('wing',wing)}
+    ${cut('tail',tail)}${cut('arm',arm)}${cut('sleeve',sleeve)}${cut('wing',wing)}
     ${cut('boot','M846 1175L868 1179L890 1173Q915 1145 932 1158L950 1153L1012 1174V1254H844Z')}
-    ${cut('far','M908 843L922 775L937 735Q966 691 983 694L993 669H1080V933H969L931 882Z')}
+    ${cut('far',far)}${cut('far-sleeve',farSleeve)}
     ${cut('whole',body)}
     ${cut('core','M0 0H1254V1254H0Z '+arm.replace('M764 707','M764 709'))}
     ${cut('covered','M0 0H1254V1254H0Z '+wing)}
@@ -429,8 +500,8 @@ function profileSVG(urls,ns){
   </defs>
   <g data-j="profile" data-profile="right" opacity="0" display="none">
     <g transform="translate(-27 19) scale(.5)">
-      <g data-j="p-tail">${cel('tail')}</g>
-      <g data-j="p-far">${cel('far')}</g>
+      ${articulatedTail(ns,'p-tail',cel('tail'))}
+      <g data-j="p-far">${farHand}${cel('far-sleeve')}</g>
       ${leg(0)}${leg(1)}
       <g data-j="p-upper">
         <path d="M263 771C326 686 445 629 543 610L572 600Q540 670 692 711L766 682L810 758L734 835L562 926L493 897Q427 911 372 899Q349 888 313 874C408 879 414 823 433 797L402 764Q350 736 263 771Z" fill="url(#${ns}locks)"/>
@@ -439,7 +510,7 @@ function profileSVG(urls,ns){
         <path d="M520 913Q651 873 705 812Q649 876 636 898L587 940Z" fill="#d7caed"/>
         <g clip-path="url(#${ns}p-core)"><g clip-path="url(#${ns}p-covered)"><g clip-path="url(#${ns}p-skirt)">${cel('whole')}</g></g></g>
         <g data-j="p-wing">${cel('wing')}</g>
-        <g data-j="p-arm">${cel('arm')}</g>
+        <g data-j="p-arm">${nearHand}${cel('sleeve')}</g>
         <g data-j="p-blink" opacity="0">
           <path d="M872 487Q954 428 1018 491L1015 531L1002 568L938 558L905 540Z" fill="#ffefe9"/>
           <path d="M889 489Q947 539 1008 504Q954 557 889 489Z" fill="#59475f" stroke="#493a53" stroke-width="4" stroke-linejoin="round"/>
@@ -450,16 +521,17 @@ function profileSVG(urls,ns){
 }
 // Bend the knee between the hip and the planted ankle. The boot has its own roll at toe-off.
 function sideStep(i,phase,reach,lift,air,impact,move,shape){
-  const p=phase+i*PI,back=cos(p),stride=-sin(p);
+  const p=phase+i*PI,back=cos(p),stride=-Math.asin(.96*sin(p))/Math.asin(.96);
   const swing=Math.max(0,-back),heel=Math.max(0,back);
   const hx=754+(i?18:-18),hy=980;
   const ax=hx+stride*reach*(1-air)-air*(i?75:147);
-  const ay=1176-swing*lift*(1-air)-air*(i?30:74)+impact*heel*(1-air);
-  const kx=mix(hx,ax,.51)+22+53*swing*reach/165+air*31,ky=mix(hy,ay,.54)-swing*18;
+  const ay=(i?1175:1154)-swing*swing*lift*(1-air)-air*(i?30:74)+impact*heel*(1-air);
+  const kx=mix(hx,ax,.51)+20+44*swing*reach/165+air*31,ky=mix(hy,ay,.54)-swing*15;
   const q=(x,y)=>xy(x,y);
   shape('p-limb'+i,`M${q(hx-49,hy)}Q${q(kx-64,ky-17)} ${q(ax-39,ay+9)}L${q(ax+34,ay+16)}Q${q(kx+52,ky+4)} ${q(hx+41,hy)}Z`);
-  const pitch=air*(i?22:44)+(1-air)*(Math.max(0,-stride)*33+swing*15-Math.max(0,stride)*12)*reach/164;
-  move('p-boot'+i,tr(ax,ay)+rot(pitch,0,0)+tr(-884,-1175));
+  const toeOff=smooth(-stride,.22,.95)*(1-.46*heel),roll=smooth(stride,.29,.94);
+  const pitch=air*(i?21:34)+(1-air)*(toeOff*23+swing*11-roll*10)*reach/142;
+  move('p-boot'+i,tr(ax,ay)+rot(pitch,0,0)+zoom(i?.96:.91)+tr(-884,-1175));
 }
 // The power stroke of each beat precedes the lift of the body. Flight never advances the leg cycle.
 function locomotion(){
@@ -507,23 +579,26 @@ function locomotion(){
     if(quarter>0)quarterPose(a,phase,power,running,k,climbing,beat,stroke,rise,m.blink,{move,op,shape});
     if(profile>0){
       const stride=sin(phase),spring=1-Math.abs(cos(phase));
-      const active=power*(1-k),tilt=(running*2.7+1.15*cos(phase*2))*active-climbing*k*6;
-      const reach=power*(a?.gait==='tiptoe'?60:103+running*50);
-      const bounce=(6+running*9)*spring*active;
-      const lift=power*(53+running*43);
-      const dip=a?.gait==='skip'?Math.max(0,stride)**1.35*13*active:0;
-      move('profile',tr(0,-bounce-dip-12*k+rise)+rot(tilt,340,510));
-      move('p-upper',rot(.68*cos(phase*2)*active,758,1000));
-      sideStep(0,phase,reach,lift,k,2*bounce,move,shape);
-      sideStep(1,phase,reach,lift,k,2*bounce,move,shape);
+      const active=power*(1-k);
+      // Grounded foot-pivot posture eliminates side-to-side wobble and foot-sliding during walk/run.
+      const tilt=(running*1.85+.45+.24*cos(phase*2))*active-climbing*k*4.8;
+      const reach=power*(a?.gait==='tiptoe'?52:92+running*42);
+      const bounce=(1.9+running*2.9)*spring*active;
+      const lift=power*(38+running*34);
+      const dip=a?.gait==='skip'?Math.max(0,stride)**1.35*4.6*active:0;
+      move('profile',tr(0,-bounce-dip-11*k+rise)+rot(tilt,350,607));
+      move('p-upper',rot(.18*cos(phase*2)*active,758,1000));
+      sideStep(0,phase,reach,lift,k,bounce,move,shape);
+      sideStep(1,phase,reach,lift,k,bounce,move,shape);
       const pump=stride*active;
-      move('p-arm',rot(-42+41*pump+31*k,769,731));
-      move('p-far',tr(-80*(1-pump)*(1-k),0)+rot(24+6*pump-18*k,889,775));
+      move('p-arm',rot(-24+23*pump+24*k,769,731));
+      move('p-far',tr(-34*(1-pump)*(1-k),0)+rot(12+8*pump-15*k,889,775));
+      move('p-hand-near',tr(540,860)+rot(-6*pump-10*k,0,0)+' scale(.88)');
+      move('p-hand-far',tr(998,756)+rot(5*pump+12*k,0,0)+' scale(.86)');
       op('p-blink',smooth(m.blink||0,.23,.72));
-      move('p-tail',rot(4*sin(phase-.74)*active+k*(-5+5*sin(beat-.83)),405,1015));
-      move('p-wing',rot(2+5*cos(phase*2-.8)*active+k*(17+36*stroke),649,749));
+      move('p-wing',rot(1.5+2.6*cos(phase*2-.8)*active+k*(17+36*stroke),649,749));
     }
-    return {sweep,rise,k,stroke};
+    return {sweep,rise,k,stroke,power,running,phase,beat};
   };
 }
 
@@ -535,7 +610,7 @@ function quarterSVG(urls,ns){
   const limb=key=>`<use href="#${id('source')}" clip-path="${crop(key)}"/>`;
   const layer=key=>`<g data-j="q-${key}">${limb(key)}</g>`;
   const clip=(key,path)=>`<clipPath id="${id(key)}"><path d="${path}" clip-rule="evenodd"/></clipPath>`;
-  const outer='M-8 -8H1260V594L998 600L949 609L906 644L889 657L892 695L881 721L855 729L847 800L923 845L1023 853L1029 1084L802 1084L787 1031Q763 1033 734 1056L699 1065L712 1110L568 1105L607 1046Q557 1058 505 1045L477 1083L406 1091L277 1071L242 973L142 862L41 797L-8 805Z';
+  const outer='M-8 -8H1260V594L998 600L949 609L906 644L889 657L892 695L881 721L855 729L847 800L865 873L920 919L1029 1084L802 1084L787 1031Q763 1033 734 1056L699 1065L712 1110L568 1105L607 1046Q557 1058 505 1045L477 1083L406 1091L277 1071L242 973L142 862L41 797L-8 805Z';
   const pieces={
     left:'M191 758Q228 667 428 607Q479 591 488 615L476 631Q488 678 597 696L600 726Q555 722 549 748Q509 735 467 771Q409 713 357 796Q340 728 281 725Q234 717 198 765Z',
     right:'M889 660Q943 654 948 618Q957 593 1018 620Q1116 652 1155 758L1113 733Q1044 702 1040 774Q1012 741 994 739C997 687 948 664 917 698L888 717L856 725Q902 701 889 660Z',
@@ -544,16 +619,21 @@ function quarterSVG(urls,ns){
     far:'M836 734Q851 718 881 729L920 696Q963 670 986 704Q1012 750 942 776C961 861 920 921 864 874L861 823L831 785Z',
     boot:'M748 1161L785 1167Q822 1127 843 1145L878 1141L925 1205L889 1255H749Z'
   };
+  // Sleeve-only clips stop right at the embroidered cuff opening so crisp 5-finger chibi hands emerge cleanly.
+  const armSleeve='M647 680Q712 687 687 745Q665 766 632 786L611 805Q571 901 541 921Q514 935 480 894Q466 864 452 838Q436 816 435 796Q438 782 451 782Q515 774 549 748Q553 724 591 721Q620 729 647 680Z';
+  const farSleeve='M836 734Q851 718 881 729L906 724Q932 750 946 782C961 861 920 921 864 874L861 823L831 785Z';
+  const nearHand=movingHand(ns,'q',true),farHand=movingHand(ns,'q',false);
   const keep=['left','right','tail','arm','far'];
   const leg=i=>`<g stroke-linejoin="round"><path data-j="q-leg${i}" fill="url(#${ns}${i?'locks':'stocking'})" stroke="#514363" stroke-width="4"/><g data-j="q-sole${i}">${limb('boot')}</g></g>`;
   return `<defs>
     <image id="${id('source')}" width="1254" height="1254" href="${xml(urls.quarter||urls.idle)}"/>
     ${clip('whole',outer)}${Object.entries(pieces).map(([name,d])=>clip(name,d)).join('')}
+    ${clip('arm-sleeve',armSleeve)}${clip('far-sleeve',farSleeve)}
     ${keep.map(key=>clip('without-'+key,'M-10 -10H1270V1270H-10Z '+pieces[key])).join('')}
   </defs>
   <g data-j="quarter" data-quarter="right" opacity="0" display="none">
     <g transform="translate(-21 19) scale(.5)">
-      ${layer('tail')}<g data-j="q-right">
+      ${articulatedTail(ns,'q-tail',limb('tail'))}<g data-j="q-right">
         <path d="M875 697Q931 644 972 649Q1006 671 1022 750Q968 719 907 756L875 747Z" fill="url(#${ns}feather)" stroke="#786b9e" stroke-width="3"/>
         ${limb('right')}
       </g>
@@ -561,11 +641,19 @@ function quarterSVG(urls,ns){
       <g data-j="q-coat">
         <path d="M185 742Q310 608 484 581L590 633L667 772L568 868L426 864Q378 916 312 892Q400 847 358 772Q287 699 185 742Z" fill="url(#${ns}locks)"/>
         <path d="M235 712Q387 721 463 643Q433 779 336 804Q479 775 535 689Q520 809 418 841Q561 834 607 718" fill="#d7cbec" stroke="#b6a6d3" stroke-width="3"/>
-        <path d="M405 867Q492 879 604 755L669 682L692 792L533 929L472 895L428 889Z" fill="url(#${ns}silk)" stroke="#89769f" stroke-width="3"/>
-        <path d="M436 886Q546 848 620 769Q563 864 499 911Z" fill="#d5c7ea"/>
-        <path d="M802 656Q903 645 927 719Q977 833 890 883L802 832Z" fill="url(#${ns}locks)"/>
+        <path d="M394 852Q524 859 603 745L669 682L702 792Q574 917 428 932Q466 915 478 885Q433 897 394 852Z" fill="url(#${ns}locks)" stroke="#89769f" stroke-width="3"/>
+        <path d="M442 871Q551 852 617 772Q568 858 468 883M483 909Q526 879 555 864Q539 887 483 909" fill="#c9b8e0"/>
+        <path d="M802 656C913 658 916 703 952 754Q998 812 938 851Q941 881 887 887L802 832Z" fill="url(#${ns}locks)" stroke="#756389" stroke-width="3.2"/>
+        <path d="M923 740Q966 809 918 856Q976 826 955 781Z" fill="#cdbfe5"/>
+        <g data-j="q-far">
+          <path d="M762 735Q788 690 851 728L901 746L869 823Q805 816 762 735Z" fill="url(#${ns}silk)" stroke="#6a587c" stroke-width="3.6"/>
+          <path d="M804 771Q820 740 849 737Q827 750 822 794" fill="#d4c6e8"/>
+          ${farHand}${limb('far-sleeve')}
+        </g>
+        <path d="M797 777Q864 777 868 852L889 885L834 871L802 856Z" fill="url(#${ns}silk)" stroke="#6f5d80" stroke-width="3.2"/>
         ${keep.reduce((inside,key)=>`<g clip-path="${crop('without-'+key)}">${inside}</g>`,limb('whole'))}
-        ${layer('left')}${layer('far')}${layer('arm')}
+        ${layer('left')}
+        <g data-j="q-arm">${nearHand}${limb('arm-sleeve')}</g>
         <g data-j="q-blink" opacity="0">
           <path d="M685 478L731 457L777 434L837 455L845 526L826 550L753 540L703 509Z M912 473L946 454L951 480L936 529L918 537L908 521Z" fill="#ffefe9"/>
           <path d="M704 478Q761 541 834 491Q766 563 704 478Z M911 488Q920 503 939 477Q922 516 911 488Z" stroke="#493a55" fill="#604d68" stroke-width="4" stroke-linejoin="round"/>
@@ -576,30 +664,49 @@ function quarterSVG(urls,ns){
 }
 function quarterPose(a,phase,power,run,fly,climb,beat,stroke,rise,blink,{move,op,shape}){
   const ground=power*(1-fly),swing=sin(phase)*ground;
-  const bob=(1-Math.abs(cos(phase)))*(5+run*8)*ground;
-  const hop=a?.gait==='skip'?Math.max(0,swing)**1.35*12:0;
-  const tilt=(run*1.9+cos(phase*2))*ground-fly*climb*3.6;
-  move('quarter',tr(0,-bob-hop-13*fly+rise)+rot(tilt,315,508));
-  move('q-coat',rot(.95*swing,652,989));
-  const stride=(a?.gait==='tiptoe'?42:74+run*21)*ground;
+  const bob=(1-Math.abs(cos(phase)))*(1.8+run*2.7)*ground;
+  const hop=a?.gait==='skip'?Math.max(0,swing)**1.35*4.5:0;
+  // Pivot around planted feet center (307, 606) for smooth, wobble-free diagonal walking.
+  const tilt=(run*1.4+.35+.2*cos(phase*2))*ground-fly*climb*3.2;
+  move('quarter',tr(0,-bob-hop-11*fly+rise)+rot(tilt,307,606));
+  move('q-coat',rot(.28*swing,652,989));
+  // In three-quarter view the step also advances toward the viewer. The two soles
+  // follow separate tracks so the rear boot passes behind, never through the near boot.
+  const stride=(a?.gait==='tiptoe'?32:55+run*12)*ground;
+  const depth=(a?.gait==='tiptoe'?18:29+run*5)*ground;
   for(let i=0;i<2;i++){
-    const p=phase+(i?PI:0),lift=Math.max(0,cos(p));
-    const hx=i?726:586,ax=hx+stride*sin(p)-fly*(i?39:76);
-    const ay=1175-lift*(56+run*48)*ground+2*bob*Math.max(0,-cos(p))-fly*(i?42:81);
-    const knee=mix(hx,ax,.55)+16+lift*stride*.27;
-    shape('q-leg'+i,`M${xy(hx-48,968)}Q${xy(knee-54,1080)} ${xy(ax-40,ay+8)}L${xy(ax+40,ay+12)}Q${xy(knee+57,1073)} ${xy(hx+44,968)}Z`);
-    const pitch=fly*(i?17:31)+ground*(lift*14-18*sin(p));
-    move('q-sole'+i,tr(ax,ay)+rot(pitch,0,0)+tr(-790,-1175));
+    const p=phase+(i?PI:0),swingFoot=Math.max(0,cos(p));
+    const lead=Math.asin(.92*sin(p))/Math.asin(.92);
+    const hx=i?722:569,ax=(i?736:588)+stride*lead-fly*(i?40:65);
+    const lift=swingFoot*swingFoot*(44+run*32)*ground;
+    // The toe rolls up at contact. Leave room for the back of the heel at the stage floor.
+    const heelRoom=(11+5*run)*ground*Math.max(0,lead)**2;
+    const ay=1176-(i?48:19)*ground+lead*depth-lift+2*bob-heelRoom-fly*(i?56:76);
+    const knee=mix(hx,ax,.46)+8+lift*.64,ky=1070-lift*.35;
+    shape('q-leg'+i,`M${xy(hx-45,978)}Q${xy(knee-43,ky-22)} ${xy(knee-43,ky)}L${xy(ax-36,ay+9)}L${xy(ax+37,ay+12)}Q${xy(knee+43,ky+15)} ${xy(knee+42,ky)}L${xy(hx+42,978)}Z`);
+    const pitch=fly*(i?17:31)+ground*(swingFoot*12-8*lead);
+    move('q-sole'+i,tr(ax,ay)+rot(pitch,0,0)+zoom(i?.84:.91)+tr(-790,-1175));
   }
-  move('q-arm',rot(-33+31*swing+32*fly,651,710));
-  move('q-far',rot(25+25*swing-27*fly,847,748));
-  move('q-tail',rot(4*sin(phase-.62)*ground+fly*(-5+5*sin(beat-.78)),368,1017));
-  const flap=5*cos(phase*2-.62)*ground+fly*(12+32*stroke);
+  move('q-arm',rot(-39+(20+4*run)*swing+45*fly,651,710));
+  move('q-far',tr((16+34*swing)*(1-fly),0)+rot(33-(25+4*run)*swing-39*fly,847,748));
+  move('q-hand-near',tr(472,852)+rot(-6*swing-9*fly,0,0)+' scale(.88)');
+  move('q-hand-far',tr(924,752)+rot(5*swing+11*fly,0,0)+' scale(.86)');
+  const flap=2.6*cos(phase*2-.62)*ground+fly*(12+32*stroke);
   move('q-left',rot(flap,578,718));
   move('q-right',rot(-flap*.93,892,702));
   op('q-blink',smooth(blink||0,.3,.78));
 }
 
+// Two overlapping sections keep the scales continuous where the tip curls away from the root.
+function articulatedTail(ns,key,art,front=false){
+ const a=ns+key+'-root',b=ns+key+'-end';
+ const root=front?'M350 390H605V546H350Z':'M209 725H560V1200H209Z';
+ const tip=front?'M350 532H605V670H350Z':'M-30 725H227V1200H-30Z';
+ return `<defs><clipPath id="${a}"><path d="${root}"/></clipPath><clipPath id="${b}"><path d="${tip}"/></clipPath></defs>
+  <g data-j="${key}"><g clip-path="url(#${a})">${art}</g>
+    <g data-j="${key}-tip"><g clip-path="url(#${b})">${art}</g></g>
+  </g>`;
+}
 // Separate drawing layers for joints that stay live during each routine.
 function dragonSVG(urls,ns){
  const href=id=>'#'+ns+id;
@@ -623,7 +730,16 @@ function dragonSVG(urls,ns){
    <path d="M-18 -10Q-11 -2 -13 5M-7 -15L-6 -9M14 -11Q9 -6 12 3" fill="none" stroke="#d1c9e2" stroke-width="2.4"/>
    <path d="M-19 -11Q-6 -21 19 -13M-12 -19Q-2 -24 12 -19" fill="none" stroke="#a99bc4" stroke-width="1.7"/>
    <path d="M-5 -18L0 -25L5 -18L0 -13Z" fill="#d8d2f7" stroke="#797092" stroke-width="1.6"/></g>`);
- const hand=i=>group('hand'+i,`<ellipse rx="18.6" ry="18.4" fill="url(#${ns}skin)" stroke="#554754" stroke-width="2.35"/><path d="M-13 -9Q-8 -17 3 -15" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity=".67"/>`);
+ const hand=i=>group('hand'+i,'<g transform="'+(i?'scale(-1 1)':'translate(0 0)')+'">'+
+  Object.keys(palmShapes).map(kind=>group('h-'+kind+i,palm(ns,kind))).join('')+'</g>');
+ // Seamless borderless inner-sleeve cover conceals the baked round blobs in idle.webp without leaving any outline ring.
+ const restCover=i=>group('restCover'+i,`<g transform="${i?'translate(547 -1) scale(-1 1)':''}">
+   <path d="M149 424Q153 410 177 412Q198 411 199 430L194 442Q190 454 176 454Q157 455 151 439Z" fill="url(#${ns}silk)"/>
+   <path d="M151 432C151 414 195 414 197 430Q196 449 175 450Q154 448 151 432Z" fill="url(#${ns}cuffShade)" stroke="#87779f" stroke-width="1.6"/>
+   <path d="M153 419Q168 410 190 416" fill="none" stroke="#b5a8cd" stroke-width="1.8" stroke-linecap="round"/>
+ </g>`);
+ const aStar='M0 -13Q1.6 -2 10 0Q1.6 2 0 13Q-1.6 2 -10 0Q-1.6 -2 0 -13Z';
+ const aPetal='M0 -10Q7 -4 4 7Q0 12 -4 7Q-7 -4 0 -10Z';
  return `<defs>
   ${sprite('still',urls.idle)}${sprite('shut',urls['idle-blink'])}
   ${Object.entries(parts).map(([name,d])=>crop(name,d)).join('')}
@@ -632,30 +748,69 @@ function dragonSVG(urls,ns){
   ${crop('dress',middle+'M-5 385L60 377L82 369L103 363Q95 383 125 400Q104 422 105 436Q82 419 65 454L50 460H-5Z M449 367Q484 374 532 404L578 425V451L557 446Q524 425 509 421Q498 420 490 438Q464 409 451 435Q451 425 431 402Q450 389 449 367Z '+cropTail+'M210 583L230 582L260 589L266 604L273 650H193L199 610L209 609Z M278 602L298 604Q319 614 342 613L352 650H275Z')}
   ${gradient('silk',['#ffffff','#fbf8ff','#e6def5','#c1b4dd'])}
   ${gradient('feather',['#f3ecff','#dcd3fa','#bba9df','#a193cb'])}
-  ${gradient('skin',['#fff9f3','#fff3ed','#f8e2dc'])}
+  ${gradient('skin',['#fffaf5','#fff3ec','#f7ded7'])}
   ${gradient('ice',['#f2fcff','#85d5fc','#9d95ed'])}
   ${gradient('love',['#fff1fa','#ffb5d9','#de7fb8'])}
   ${gradient('screen',['#34345d','#202343'])}
+  <radialGradient id="${ns}cuffShade" cx=".48" cy=".42" r=".6"><stop offset="0" stop-color="#c9bee3"/><stop offset=".68" stop-color="#dad1ee"/><stop offset="1" stop-color="#ede7f9"/></radialGradient>
   <radialGradient id="${ns}glow"><stop stop-color="#a4dfff" stop-opacity=".85"/><stop offset="1" stop-color="#aca7ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${ns}auraHalo"><stop offset="0" stop-color="#d5efff" stop-opacity=".44"/><stop offset=".54" stop-color="#c2b8ff" stop-opacity=".22"/><stop offset="1" stop-color="#9fb8ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${ns}orbGlow"><stop offset="0" stop-color="#ffffff" stop-opacity=".98"/><stop offset=".45" stop-color="#98dcff" stop-opacity=".82"/><stop offset="1" stop-color="#b5a6ff" stop-opacity="0"/></radialGradient>
   <radialGradient id="${ns}rose"><stop stop-color="#ff96a6" stop-opacity=".84"/><stop offset="1" stop-color="#fc9ea9" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${ns}windL" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".5" stop-color="#9cdbff" stop-opacity=".75"/><stop offset="1" stop-color="#b8b0ff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${ns}windR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".5" stop-color="#b6c6ff" stop-opacity=".75"/><stop offset="1" stop-color="#9cdbff" stop-opacity="0"/></linearGradient>
   <path id="${ns}spark" d="${sparkle}" fill="url(#${ns}ice)" stroke="#fafcff" stroke-width="1.7"/>
+  <path id="${ns}aStarIce" d="${aStar}" fill="#effaff" stroke="#7bc0ff" stroke-width="1.45"/>
+  <path id="${ns}aStarLilac" d="${aStar}" fill="#faf6ff" stroke="#a796f2" stroke-width="1.45"/>
+  <path id="${ns}aPetal" d="${aPetal}" fill="#f2f9ff" stroke="#99aef0" stroke-width="1.35"/>
   <path id="${ns}hearty" d="${heart}" fill="url(#${ns}love)" stroke="#fff4fb" stroke-width="2.6"/>
   <path id="${ns}tone" d="M-9 1V-22L14 -27V-4C15 7 0 10 1 1C2 -3 6 -5 10 -5V-17L-5 -14V2C-5 12 -21 16 -20 7Q-20 1 -9 1Z" fill="#96b5fa" stroke="#f7f3ff" stroke-width="1.8"/>
  </defs>
  <g data-j="body" transform="translate(14.2 0) scale(.4)">
+ <g data-j="auraBack">
+   <ellipse data-j="auraBloom" cx="284" cy="340" rx="262" ry="252" fill="url(#${ns}auraHalo)" opacity=".55"/>
+   <g data-j="auraRingA" fill="none" stroke="#96d4ff" stroke-width="2.3" stroke-linecap="round" opacity=".38">
+     <path d="M90 222A228 214 0 0 1 464 202" stroke-dasharray="16 14 4 14"/>
+     <path d="M482 448A228 214 0 0 1 100 474" stroke-dasharray="12 16 3 14"/>
+   </g>
+   <g data-j="auraRingB" fill="none" stroke="#c3b6ff" stroke-width="1.9" stroke-linecap="round" opacity=".34">
+     <path d="M62 365A224 205 0 0 1 155 154" stroke-dasharray="8 12"/>
+     <path d="M418 158A224 205 0 0 1 510 356" stroke-dasharray="8 12"/>
+   </g>
+   <g data-j="auraGround" opacity="0">
+     <ellipse cx="284" cy="616" rx="126" ry="18" fill="none" stroke="#8fd6ff" stroke-width="2.6" stroke-dasharray="18 10" opacity=".78"/>
+     <ellipse cx="284" cy="616" rx="86" ry="11" fill="none" stroke="#cfc3ff" stroke-width="1.9" opacity=".68"/>
+   </g>
+   <g data-j="auraWind" opacity="0" fill="none" stroke-linecap="round">
+     <g data-j="auraWind0">
+       <path d="M118 398Q42 384 -10 426" stroke="url(#${ns}windL)" stroke-width="5.2"/>
+       <path d="M98 440Q36 446 -6 478" stroke="url(#${ns}windL)" stroke-width="3.2"/>
+       <path d="M132 356Q64 334 12 364" stroke="url(#${ns}windL)" stroke-width="2.6"/>
+     </g>
+     <g data-j="auraWind1">
+       <path d="M452 398Q528 384 580 426" stroke="url(#${ns}windR)" stroke-width="5.2"/>
+       <path d="M472 440Q534 446 576 478" stroke="url(#${ns}windR)" stroke-width="3.2"/>
+       <path d="M438 356Q506 334 558 364" stroke="url(#${ns}windR)" stroke-width="2.6"/>
+     </g>
+   </g>
+   ${[0,1,2,3].map(i=>group('aStar'+i,use(i%2?'aStarLilac':'aStarIce'))).join('')}
+   ${[0,1,2].map(i=>group('aPetal'+i,use('aPetal'))).join('')}
+   ${[0,1,2].map(i=>group('aOrb'+i,`<rect x="-8" y="-8" width="16" height="16" fill="url(#${ns}orbGlow)"/>`)).join('')}
+ </g>
  <g data-j="turn">
  ${profileSVG(urls,ns)}
  ${quarterSVG(urls,ns)}
  </g>
  <g data-j="torso">
    <g data-j="front">
-   ${joint('tail','tail')}
+   ${articulatedTail(ns,'tail',use('still','tail'),true)}
 
    <path fill="#ddd4f3" stroke="#857a9e" stroke-width="1.5" d="M66 455Q71 424 101 377L126 392L122 441Q83 431 66 455Z"/>
    <path fill="#eee5f9" stroke="#867b98" stroke-width="1.4" d="M438 432L439 387Q488 366 525 432L484 449Z"/>
    <path fill="#f8f4fc" stroke="#cec2e3" stroke-width="1.5" d="M418 493Q442 384 485 396Q507 401 523 430L517 439L487 444L459 526Z"/>
    <g data-j="folded">${joint('left','left')}${joint('right','right')}</g>
-   ${joint('shoe0','shoe0')}${joint('shoe1','shoe1')}
+   ${joint('shoe0','shoe0')}
+   <g data-j="shoe1"><g transform="translate(546 0) scale(-1 1)">${use('still','shoe0')}</g></g>
    ${use('still','dress')}
    <g data-j="wingSpan" opacity="0">
     ${[0,1].map(i=>`<g data-j="flightWing${i}"><path fill="url(#${ns}silk)" stroke="#574872" stroke-width="3" stroke-linejoin="round" d="M52 16Q27 -16 15 -45Q11 -61 2 -55C-66 -40 -122 -11 -167 54Q-113 22 -81 72Q-53 34 -13 60Q13 34 50 54Q60 38 52 16Z"/><path fill="url(#${ns}feather)" stroke="#9386b5" stroke-width="2.2" d="M46 23Q25 -8 7 -42Q-76 -17 -153 44Q-106 23 -80 69Q-48 33 -13 57Q16 31 51 51Q55 35 46 23Z"/><path d="M-81 69Q-47 9 6 -43L-13 57M51 51Q51 8 6 -43" fill="none" stroke="#aa9cc8" stroke-width="7"/><path d="M-81 69Q-47 9 6 -43L-13 57M51 51Q51 8 6 -43" fill="none" stroke="#fcfaff" stroke-width="3.6"/></g>`).join('')}
@@ -669,6 +824,7 @@ function dragonSVG(urls,ns){
      <g data-j="blush" fill="url(#${ns}rose)"><ellipse cx="214" cy="308" rx="25" ry="12"/><ellipse cx="328" cy="306" rx="25" ry="12"/></g>
      <path data-j="lip" stroke-linecap="round" fill="#ec9a9b" stroke="#a15d69" stroke-width="2"/>
    </g>
+   ${restCover(0)}${restCover(1)}
    ${[0,1].map(i=>group('patch'+i,`<g transform="${i?'translate(553 -2) scale(-1 1)':''}">
      <path d="M155 421Q172 405 198 404Q208 413 199 432Q196 445 187 461L155 465Z" fill="#c0b3da"/>
      <path d="M148 429Q146 408 174 410Q187 400 205 391Q205 416 198 434Q186 454 173 449Q156 447 151 464Q146 453 149 435Z" fill="url(#${ns}silk)" stroke="#786990" stroke-width="1.75"/>
@@ -697,6 +853,11 @@ function dragonSVG(urls,ns){
          <path d="M-90 37H90L110 54Q111 61 96 61H-95Q-111 60 -110 54Z" fill="url(#${ns}silk)" stroke="#645c88" stroke-width="2.8"/>
          <path d="M-79 47H79" stroke="#7d81b2" stroke-width="6" stroke-dasharray="9 3"/>
        </g>
+       ${[0,1].map(i=>`<rect data-j="keyTap${i}" x="-4.7" y="-3.3" width="9.4" height="6.6" rx="1.6" fill="#6ed7ff"/>
+         <g data-j="keyCuff${i}" stroke-linejoin="round" stroke-linecap="round">
+           <path d="M-53 -17Q-34 -26 -11 -14Q-4 -7 -9 9Q-34 15 -50 4" fill="url(#${ns}silk)" stroke="#746586" stroke-width="1.9"/>
+           <path d="M-24 -16Q-29 -4 -22 10M-18 -14Q-23 -4 -16 9M-45 -14Q-39 -15 -33 -12" fill="none" stroke="#b7a7d2" stroke-width="2"/>
+         </g>`).join('')}
      </g>
      <g data-f="book">
        <g data-j="pages">
@@ -738,7 +899,13 @@ function dragonSVG(urls,ns){
      ${['hearty','spark','tone'].map(id=>`<g data-f="${id}">${Array.from({length:id==='spark'?8:3},(_,i)=>group(id+i,use(id))).join('')}</g>`).join('')}
      <g data-f="sleep">${[0,1,2].map(i=>`<path data-j="z${i}" d="M-8 -9H8L-8 9H8" stroke="#8886cf" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" fill="none"/>`).join('')}</g>
    </g>
- </g></g>`;
+ </g>
+ <g data-j="auraFront">
+   ${[4,5,6,7].map(i=>group('aStar'+i,use(i%2?'aStarIce':'aStarLilac'))).join('')}
+   ${[3,4,5].map(i=>group('aPetal'+i,use('aPetal'))).join('')}
+   ${[3,4,5].map(i=>group('aOrb'+i,`<rect x="-7" y="-7" width="14" height="14" fill="url(#${ns}orbGlow)"/>`)).join('')}
+ </g>
+ </g>`;
 }
 
 const f2=x=>Math.round(x*100)/100;
@@ -754,6 +921,7 @@ function motionRig(urls){
   const op=(id,v)=>set(id,'opacity',sat(v).toFixed(3));
   const shape=(id,d)=>set(id,'d',d);
   const pop=(id,x,y,a,s=1)=>move(id,tr(x,y)+rot(a,0,0)+zoom(s));
+  const show=(id,yes)=>set(id,'display',yes?'inline':'none');
   function mount(g){
     group=g;g.innerHTML=dragonSVG(urls,ns);
     node={};items={};
@@ -761,10 +929,45 @@ function motionRig(urls){
     for(const el of g.querySelectorAll('[data-f]'))items[el.dataset.f]=el;
     for(const el of Object.values(items))attr(el,'display','none');
   }
-  function sleeve(i,x,y){
+  const handKinds=Object.keys(palmShapes);
+  const wrists=[{},{}];
+  function handStyle(i,act,m,t){
+    const dir=i?-1:1;
+    const rest={kind:'back',ang:dir*6,down:true};
+    const fist={kind:'knuckle',ang:-dir*12,down:false};
+    if(m.mode==='air')return {kind:'open',ang:-dir*58,down:false};
+    if(m.mode==='drag')return {kind:'back',ang:dir*22,down:true};
+    if(m.mode==='walk'||m.mode==='run')return m.travel?.fly>.45?{kind:'back',ang:dir*46,down:true}:{kind:'knuckle',ang:dir*16,down:true};
+    switch(act){
+      case 'wave':case 'greet':return i?rest:{kind:'open',ang:-16+10*sin(t*13),down:false};
+      case 'soar':case 'flap':return {kind:'back',ang:dir*59,down:true};
+      case 'starlight':case 'catch':return {kind:'soft',ang:dir*52,down:false};
+      case 'peek':return {kind:'back',ang:dir*16,down:false};
+      case 'build':return {kind:'point',ang:-dir*10,down:true};
+      case 'read':return i?{kind:'point',ang:26,down:true}:{kind:'grip',ang:74,down:false,thumbUp:true};
+      case 'tea':return {kind:'grip',ang:dir*82,down:false,thumbUp:true};
+      case 'paint':return i?rest:{kind:'grip',ang:46,down:false,thumbUp:true};
+      case 'search':return i?rest:{kind:'knuckle',ang:-18,down:false};
+      case 'cheer':case 'groove':return fist;
+      case 'stretch':return {kind:'open',ang:-dir*24,down:false};
+      case 'heart':return {kind:'soft',ang:dir*54,down:false};
+      case 'pat':return {kind:'back',ang:dir*12,down:false};
+      case 'rub':return i?rest:{kind:'curl',ang:24,down:false};
+      case 'snooze':case 'doze':case 'bow':case 'hum':return {kind:'back',ang:dir*60,down:false};
+    }
+    if(act==='idle'){
+      if(m.face==='thinking')return i?{kind:'back',ang:14,down:true}:{kind:'curl',ang:10,down:false};
+      if(m.face==='listening'&&i)return {kind:'open',ang:14,down:false};
+      if(m.face==='confused'&&i)return {kind:'soft',ang:-62,down:false};
+      if(['angry','pout','determined'].includes(m.face))return {kind:'knuckle',ang:dir*14,down:true};
+    }
+    return rest;
+  }
+  function sleeve(i,x,y,act,m,t){
     const sx=i?346:203,sy=i?391:392,sign=i?1:-1;
+    const rx=i?374:179,ry=i?429:431;
     const dx=x-sx,dy=y-sy,len=Math.max(1,Math.hypot(dx,dy));
-    const flex=sat(Math.hypot(x-(i?374:179),y-(i?429:431))/25);
+    const flex=sat(Math.hypot(x-rx,y-ry)/25);
     const ex=mix(sx,x,.42)+sign*(16+19*sat((400-y)/70)),ey=mix(sy,y,.45)+17;
     const ax=x-ex,ay=y-ey,d=Math.max(1,Math.hypot(ax,ay));
     const nx=-ay/d,ny=ax/d;
@@ -774,9 +977,121 @@ function motionRig(urls){
     shape('sleeve'+i,`M${start}Q${xy(ex+px*20+nx*10,ey+py*20+ny*10)} ${xy(ux,uy)}L${xy(vx,vy)}Q${xy(ex-px*20-nx*10,ey-py*20-ny*10)} ${end}Q${xy(sx-bx/b*14,sy-by/b*14)} ${start}Z`);
     shape('seam'+i,`M${xy(sx+px*9,sy+py*9)}Q${xy(ex+px*10+nx*5,ey+py*10+ny*5)} ${xy(x+nx*8,y+ny*8)}`);
     const off=clamp(len*.17,7,15);
-    pop('cuff'+i,x-ax/d*off,y-ay/d*off,Math.atan2(ay,ax)*180/PI-90,1);
+    const cuffAng=Math.atan2(ay,ax)*180/PI-90;
+    pop('cuff'+i,x-ax/d*off,y-ay/d*off,cuffAng,1);
     op('patch'+i,sat(flex*3.1));op('arm'+i,sat(flex*1.35));
-    move('hand'+i,tr(x,y));op('hand'+i,sat(flex*4));
+    op('restCover'+i,1-sat(flex*2.8));
+    const hx=mix(i?373:174,x,sat(flex*1.6)),hy=mix(i?440:441,y,sat(flex*1.6));
+    const rest={kind:'back',ang:i?-6:6,down:true};
+    const posture=flex<.25&&act!=='idle'?rest:handStyle(i,act,m,t);
+    const wristState=wrists[i];
+    const key=posture.kind+Number(posture.down)+Number(!!posture.thumbUp);
+    if(wristState.key!==key){
+      wristState.key=key;
+      wristState.from=wristState.current;
+      wristState.start=t;
+    }
+    const twist=wristState.from?sat((t-wristState.start)/.118):1;
+    const {kind,ang,down,thumbUp}=wristState.current=twist<.5?wristState.from:posture;
+    const swayRest=(i?-7:7)+1.2*sin(t*2.1+i*1.6);
+    const blend=sat(flex*1.45+(act!=='idle'?.6:0));
+    const finalAng=down?mix(swayRest,ang,blend):ang;
+    // Right and left hands have opposite thumb placement. Raising a dorsal hand reverses its radial edge.
+    const dorsal=['back','knuckle','point'].includes(kind);
+    const reverse=thumbUp||(dorsal&&!down);
+    const syHand=down?-1:1;
+    // The relaxed hand rotates about the lip of its sleeve. The active hand follows its target.
+    const wrist=down?12*(1-sat(flex*1.6)):0;
+    const sc=mix(.99,kind==='point'?.92:1,blend);
+    const across=sc*(1-.34*sin(PI*twist)**2);
+    for(const k of handKinds)show('h-'+k+i,k===kind);
+    move('hand'+i,tr(hx,hy-wrist)+rot(finalAng,0,0)+(wrist?tr(0,wrist):'')+` scale(${f2(reverse?-across:across)} ${f2(sc*syHand)})`);
+    op('hand'+i,1);
+  }
+  // Ambient & reactive 360-degree magical starlight/feather aura surrounding White Dragon across all 5 views.
+  const starAnchors=[
+    [68,142,20,16,.72,0],[504,132,22,15,.68,1.1],[34,344,18,22,.85,2.2],[538,348,19,20,.78,3.4],
+    [72,534,24,14,.82,4.3],[506,522,22,16,.76,5.1],[284,48,26,10,.64,2.8],[44,238,14,18,.9,1.7]
+  ];
+  const petalAnchors=[
+    [94,274,16,32,.46,0],[478,264,18,30,.42,1.9],[114,478,20,28,.5,3.7],
+    [474,468,18,30,.48,5.0],[48,430,15,26,.54,2.6],[524,228,16,28,.44,4.2]
+  ];
+  const orbAnchors=[
+    [136,118,16,12,.58,.4],[444,114,15,13,.62,2.1],[38,494,14,16,.7,3.5],
+    [532,482,16,14,.66,4.8],[144,578,18,10,.55,1.3],[432,572,18,10,.6,2.9]
+  ];
+  let windTime=0,tailRoot=0,tailTip=0,frontCurl=0;
+  function followTail(t,dt,travel,s,swing){
+    const {power,phase,k,beat,running}=travel;
+    const drive=(1-k)*power*(3.6+1.8*running)*sin(phase-.25);
+    const float=k*(6+4.2*sin(beat-.86));
+    const want=drive+float+1.5*sin(1.68*t)-swing*.055;
+    tailRoot+=clamp(want-tailRoot,-9,9)*(1-Math.exp(-13*dt));
+    tailTip+=(tailRoot-tailTip)*(1-Math.exp(-7*dt));
+    const wave=clamp(.92*tailTip+1.15*sin(t*1.56-1.2)+1.4*k,-5,6.5);
+    const frontRoot=clamp(1.55*sin(1.68*t)+s.sway*.28+.06*swing+1.9*s.trail+1.8*k,-3,4);
+    frontCurl+=(frontRoot-frontCurl)*(1-Math.exp(-5.8*dt));
+    move('tail',rot(frontRoot,464,443));
+    move('tail-tip',rot(2.4+frontCurl*1.65+.7*sin(t*1.7-1.4),519,539));
+    move('q-tail',rot(tailRoot,368,1017));
+    move('q-tail-tip',rot(wave,218,1001));
+    move('p-tail',rot(tailRoot,405,1015));
+    move('p-tail-tip',rot(wave,218,995));
+  }
+  function drawAura(t,s,act,m,travel,dt){
+    const k=travel.k||0,power=travel.power||0,run=travel.running||0;
+    windTime+=k*dt;
+    const sleep=act==='snooze'||act==='doze'||m.mode==='sleep';
+    const lively=act!=='idle'&&!sleep?1:0;
+    const boost=sleep?.38:.68+.32*Math.max(k,lively,power*.55);
+    const drift=clamp((m.swing||0)*.85,-18,18);
+    const breath=.5+.5*sin(t*1.85);
+    op('auraBloom',(sleep?.24:.44+.14*breath+.24*k+.14*lively));
+    move('auraRingA',rot(t*9.5,284,355));
+    move('auraRingB',rot(-t*7.2,284,355));
+    op('auraRingA',(sleep?.14:.26+.12*breath+.34*k+.18*lively));
+    op('auraRingB',(sleep?.12:.22+.1*breath+.32*k+.16*lively));
+    const groundAmp=sat(k*.95+power*(.32+.28*run));
+    op('auraGround',groundAmp);
+    if(groundAmp>.01){
+      const pulse=1+.06*sin(t*(k>.1?9:5.5));
+      move('auraGround',tr(284,616+k*8)+` scale(${f2(pulse*(.88+.2*k))} ${f2(pulse)}) `+tr(-284,-616));
+    }
+    const windAmp=sat(k*1.1+power*run*.25);
+    op('auraWind',windAmp);
+    if(windAmp>.01){
+      const wWave=sin(t*11);
+      move('auraWind0',tr(-6*k-5*wWave,4*wWave));
+      move('auraWind1',tr(6*k+5*wWave,-4*wWave));
+    }
+    for(let i=0;i<starAnchors.length;i++){
+      const [bx,by,rx,ry,sp,ph]=starAnchors[i];
+      const ang=(t+.55*windTime)*sp+ph;
+      const x=clamp(bx+rx*cos(ang)+drift*(.5+.2*(i%3)),-16,584);
+      const y=clamp(by+ry*sin(ang*1.15)-12*k*sin(ang),14,624);
+      const tw=.42+.58*(.5+.5*sin(t*(2.4+i*.23)+ph*2));
+      pop('aStar'+i,x,y,18*sin(ang*.8),(.48+.54*tw)*(sleep?.75:1+.16*k));
+      op('aStar'+i,boost*(.34+.64*tw));
+    }
+    for(let i=0;i<petalAnchors.length;i++){
+      const [bx,by,rx,ry,sp,ph]=petalAnchors[i];
+      const u=((t+.5*windTime)*sp+ph*.159)%1;
+      const x=clamp(bx+rx*sin(u*2*PI+ph)+drift*1.1,-14,582);
+      const y=clamp(by+ry*(.5-u)-14*k*u,20,620);
+      const env=sin(PI*u);
+      pop('aPetal'+i,x,y,35*sin(u*2*PI+ph)+drift*.9,.55+.45*env);
+      op('aPetal'+i,boost*env*.78);
+    }
+    for(let i=0;i<orbAnchors.length;i++){
+      const [bx,by,rx,ry,sp,ph]=orbAnchors[i];
+      const ang=t*sp+ph;
+      const x=clamp(bx+rx*sin(ang)+drift*.6,-12,580);
+      const y=clamp(by+ry*cos(ang*1.3),18,622);
+      const tw=.5+.5*sin(t*2.1+ph*1.7);
+      move('aOrb'+i,tr(x,y)+zoom(.65+.5*tw));
+      op('aOrb'+i,boost*(.26+.54*tw));
+    }
   }
   function pose(id,p,m,holding){
     let {s,fx,q}=choreograph(id,p,m.t,holding);
@@ -787,8 +1102,8 @@ function motionRig(urls){
         const side=i?'R':'L';
         s['step'+side]=leg[2]-leg[0];s['lift'+side]+=clamp(241-leg[3],0,15);
       }
-      s.dy+=clamp(m.low,-8,7)*1.35;
-      if(walk){s.x+=s.stepR*.8;s.u+=s.stepL*.8;s.w+=4*sin(m.t*12);s.y-=s.liftR;s.v-=s.liftL}
+      s.dy+=clamp(m.low,-8,7)*(walk?.4:1.1);
+      if(walk){s.x+=s.stepR*.5;s.u+=s.stepL*.5;s.w+=2*sin(m.t*9);s.y-=s.liftR*.5;s.v-=s.liftL*.5}
     }
     if(m.mode==='air'&&id!=='flap'){s.w+=8+6*sin(m.t*16);s.y-=26;s.v-=26}
     if(m.mode==='drag'){s.mouth=.85;s.y+=16;s.v+=16;s.r=-3;s.w=-6}
@@ -796,7 +1111,7 @@ function motionRig(urls){
     if(id==='idle'){
       switch(m.face){
         case 'listening': s.r=-5;s.nod=3;s.u=385;s.v=336;break;
-        case 'thinking':s.x=243;s.y=353;s.r=4;s.nod=5;break;
+        case 'thinking':s.x=186;s.y=321+1.8*sin(m.t*2);s.u=379;s.v=459;s.r=-3.4;s.nod=5;break;
         case 'wink':s.wink=1;s.smile=1;break;
         case 'bowing':case 'flustered':s.blush=1;s.nod=7;s.x=243;s.u=287;break;
         case 'angry':case 'pout':s.blush=.85;s.angry=1;s.frown=1;s.r=-2;s.w=8;s.nod=6;break;
@@ -855,7 +1170,20 @@ function motionRig(urls){
       }else if(id==='terminal'){
         const ok=smooth(k,.67,.75);
         const scale=.75+.25*v;
-        move('term',tr(270,406+45*(1-v)+1.25*sin(b*18))+' scale('+xy(facing<0?-scale:scale,scale)+')');
+        const ty=406+45*(1-v)+1.25*sin(b*18);
+        move('term',tr(270,ty)+' scale('+xy(facing<0?-scale:scale,scale)+')');
+        // These cuffs wrap around the sides of the laptop, in front of the bezel.
+        for(let i=0;i<2;i++){
+          const x=i?s.u:s.x,y=i?s.v:s.y,side=i?-1:1;
+          const reach=span(k,.09,.19,.63,.71)*v;
+          move('keyCuff'+i,tr(x,y)+' scale('+side+' 1)');
+          op('keyCuff'+i,reach);
+          const tipX=x+side*13.4,tipY=y+14.9;
+          const axis=facing<0?-scale:scale;
+          const keyX=270+axis*(-74.5+12*Math.round(((tipX-270)/axis+74.5)/12));
+          move('keyTap'+i,tr(keyX,ty+47*scale));
+          op('keyTap'+i,reach*smooth(tipY-ty,42,46));
+        }
         shape('cmd',ok>.45?'M45 -8l8 8 16 -20':k%.109>.045?'M44 -16l9 8 -9 8M56 3h10':'M44 -16l9 8 -9 8');
         set('cmd','stroke',ok>.45?'#8ff6ce':'#a1e2ff');
         set('progress','width',f2(140*smooth(k,.13,.69)));
@@ -921,15 +1249,16 @@ function motionRig(urls){
         const d=(target.s[k]-s[k])*(1-Math.exp(-rate*dt));
         s[k]+=clamp(d,-dt*maxRate,dt*maxRate);
       }
-      attr(g,'data-motion',next&&weight>=.5?next:name);
+      const activeMotion=next&&weight>=.5?next:name;
+      attr(g,'data-motion',activeMotion);
       const breath=sin(2.32*t),swing=m.swing||0;
-      const tail=clamp(2.4*sin(t*1.75-.5)+s.sway*.42+.095*swing+2.4*s.trail,-5,5);
-      const {sweep,rise,k,stroke}=travelPose(m,dt,s,{op,set,move,shape});
+      const travel=travelPose(m,dt,s,{op,set,move,shape});
+      const {sweep,rise,k,stroke}=travel;
       const wing=s.w+1.65*sin(t*2.32-.3)-.04*swing;
       move('torso',tr(0,s.dy+rise)+rot(s.sway,273,620));
       move('head',tr(.3*s.r,s.nod+1.15*breath)+rot(s.r+.34*sin(t*1.9),270,329));
       move('tuft',rot(3.7*sin(2.32*t-.52)+.27*swing+.68*s.r+s.tuft,243,52));
-      move('tail',rot(tail,458,490));
+      followTail(t,dt,travel,s,swing);
       move('left',rot(wing+sweep,106,387));move('right',rot(-wing-sweep,448,385));
       op('folded',1-k);op('wingSpan',k);
       for(let i=0;i<2;i++){
@@ -940,7 +1269,10 @@ function motionRig(urls){
       for(let i=0;i<2;i++){
         const side=i?'R':'L';
         const stride=s['step'+side],lift=s['lift'+side];
-        move('shoe'+i,tr(.55*stride,-1.05*lift)+rot(-.57*stride+(i?-1:1)*.58*lift,i?307:229,i?603:578));
+        const foot=i?311:235,out=i?1:-1;
+        const roll=clamp(-.31*stride+out*(3+.33*lift),-14,14);
+        const settle=clamp(-s.dy,-4,4)*(1-k)*(1-smooth(lift,1,7))*(m.mode==='walk'||m.mode==='run'?1:0);
+        move('shoe'+i,tr(.5*stride+out*3,settle-.95*lift-2)+rot(roll,foot,589));
         const close=Math.max(s.close,(i===0?s.wink:0),m.blink||0);
         op('lid'+i,smooth(close,.21,.74));
       }
@@ -949,10 +1281,11 @@ function motionRig(urls){
       const up=4.8*(s.smile-s.frown);
       shape('lip','M'+xy(269-width,y)+'Q'+xy(269,y+up)+' '+xy(269+width,y)+'Q'+xy(269,y+up+13*s.mouth)+' '+xy(269-width,y)+'Z');
       op('lip',Math.max(s.smile,s.mouth,s.frown));
-      sleeve(0,s.x,s.y);sleeve(1,s.u,s.v);
+      sleeve(0,s.x,s.y,activeMotion,m,t);sleeve(1,s.u,s.v,activeMotion,m,t);
       if(s.follow>.001)pop('comet',541+21*sin(4*t),230+39*cos(4.7*t),9*sin(5*t),s.follow);
       op('comet',s.follow);
       drawFX(target.fx,phase,target.q,s,t,dt,m.facing);
+      drawAura(t,s,activeMotion,m,travel,dt);
     },
     snapshot:()=>({...state}),
     dispose(){group=null;node={};items={};memo={}}
@@ -1027,7 +1360,7 @@ function update(dt){
    const step=Math.min(d,dt*speed);
    here.x+=dx*step/(d||1);here.y+=dy*step/(d||1);
    a=stride(leg,step,d-step,dt,b.S);
-   rotation=a.strength*(leg.run?3.5:1.6);
+   rotation=a.strength*(leg.run?.7:.25);
    if(d-step<.5)clearTrip(leg.after,.74);
  }
  const active=leg?'idle':action;
